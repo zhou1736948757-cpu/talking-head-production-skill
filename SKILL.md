@@ -1,6 +1,6 @@
 ---
 name: write-edit-talking-head
-description: 为中文口播写稿、改稿、分析参考、设计字幕与剪辑方案，或用已有真人素材经可逆粗剪和 Hypit 制作实际视频及可编辑工程。用户提到口播稿、口播字幕、排版、节奏、小盖帽剪辑、参考复用或口播成片时使用；先沿用已知信息，再确认节奏、呼吸停顿与必留内容，按只分析、剪辑方案、制作成片分流。
+description: 为中文口播写稿、改稿、分析参考、设计字幕与剪辑方案，或用已有真人素材经可逆粗剪、炫酷动态字幕（裂开/撕纸/故障/砸屏/逐词弹跳）、Vox 纸拼贴 B-roll（gbro-collage-broll）、Sound-Skills 音频混音与 Hypit 制作实际视频及可编辑工程。用户提到口播稿、口播字幕、动态字幕、裂开字幕、排版、节奏、纸拼贴 B-roll、口播音效混音、小盖帽剪辑、参考复用或口播成片时使用；先沿用已知信息，再确认节奏、呼吸停顿与必留内容，按只分析、剪辑方案、制作成片分流。
 ---
 
 # 口播写作与剪辑
@@ -28,6 +28,12 @@ description: 为中文口播写稿、改稿、分析参考、设计字幕与剪�
 制作时保留已有真人素材，不默认生成新人物。使用 [backend-contracts.md](references/backend-contracts.md) 接入本地转录导入、video-use 数据格式和可替换后端；本包不调用收费 ASR/生成、不扫描秘密、不上传私人音轨。`browser-use/video-use` 是上游项目归属；它没有专用呼吸检测器，词间空隙只是待听审候选。外部 ASR 需要另行说明上传、账户、费用并取得授权，本次实现不提供隐式调用路径。
 
 需要可复用的解释动效时，读 [huashu-integration.md](references/huashu-integration.md)。Huashu 是可选本地片段后端：白板说明关系、产品图卡呈现已有素材、关键词用于少量重点；普通讲述和基础字幕继续用 Hypit。先读本地准确版本的 Skill、被选语法和许可，`inspect` 只读检测；审阅后才用匹配指纹执行。用剪后 token 生成 cue，生成无声短片段，再作为 Hypit 的语义素材槽接入；它不接管原声、真人、字幕与总时间线。没有依赖或不需要动效时继续原路径，不自动安装、不默认叠满特效，不运行其人物/声音生成服务。
+
+需要**Vox 风格半调纸拼贴 B-roll**（把约 4–6 秒的抽象观点句/比喻生成组装动画）时，读 [vox-broll-integration.md](references/vox-broll-integration.md)。协同本机已安装的 `gbro-collage-broll`，强制遵守其三阶段审批门禁（Gate 1 隐喻确认 → Gate 2 静帧确认 → Gate 3 `gemini-omni-flash-preview` 生成无声组装视频与 QA），最终以无声 MP4 接入剪后 `scenes.json` 语义槽，不修改原声与粗剪切点。
+
+需要**炫酷动态字幕**（替代单一静态白字，如文字锯齿裂开 `split-crack`、Vox 撕纸拍屏 `vox-paper-rip`、故障切片 `glitch-slice`、重磅砸屏 `impact-slam`、逐词弹跳 `karaoke-pop`）时，读 [kinetic-captions.md](references/kinetic-captions.md)。使用 `scripts/kinetic_captions.py` 基于剪后 `edit.json` 精确词时规划并离线确定性渲染透明叠加轨（ProRes 4444 `.mov` / VP9 `.webm`）或直接叠合到粗剪成片；常规段仍保持克制清晰，仅在钩子/反转/重点数字段精准触发炫酷特效，避免全片花字轰炸或遮脸。
+
+需要为**真人实拍口播、代码渲染 MG 或无声 B-roll** 检索短音效、程序化生成过渡音或进行专业 FFmpeg 混音与响度达标时，读 [sound-integration.md](references/sound-integration.md)，协同本机已安装的升级版 `Sound-Skills`（`sfx-sources`、`procedural-audio`、`audio-mixing`）。人声永远为主角，所有音效时间必须绑定剪后语义事件并核查许可与尾音时长；若片中混有 AI 视频模型生成的原生有声叙事镜头，该镜头区段严禁后期贴片覆盖，严格遵守全局规则 `video-native-sfx-only.md`。
 
 用 `scripts/production.py` 生成可逆删留表、原片到剪后映射及粗剪。每次删除有理由，气口、情绪停顿和必留限定优先保护；不盲删所有空隙。最终接受的口播与剪后媒体重新建立语义关系：无变速且未截断词时可严格映射已有测量，并明确是映射而非重新 ASR；改话、换录音或变速需新测量，不估填。Script 的 Selection/Moment 经 NarrativeAlignment 和 Projection 供画面、字幕、动效消费。改台词重新校验锚点，改样式保留素材，显式检查 Run 的剩余工作。原生工程用法见制作流程。
 

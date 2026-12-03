@@ -100,6 +100,11 @@ python3 scripts/synthetic_demo.py /path/demo-output --font /path/chinese-font.tt
 
 Huashu／画术现为 **可选本地动效后端**，准确身份是 [`alchaincyf/huashu-art-motion`](https://github.com/alchaincyf/huashu-art-motion)。本包不捆绑其引擎、示范人物、素材或字体；只提供独立适配器和流程指南。已接入 `t2_keynote_ui` 图卡、`y3_whiteboard` 白板、`y5_kinetic_type` 关键词片段。其它语法及人物/语音生成不在此适配范围。详见 [Huashu 接入与使用](references/huashu-integration.md)。
 
+**本地扩展集成（2026-12）**：
+- **Vox 纸拼贴 B-roll（`gbro-collage-broll`）**：通过 [vox-broll-integration.md](references/vox-broll-integration.md) 协同本机 `gbro-collage-broll`，经三阶段审批生成 5 秒无声半调纸拼贴 B-roll，挂载至口播剪后 `scenes.json` 语义槽。
+- **音频与音效套件（Sound-Skills 完整版）**：通过 [sound-integration.md](references/sound-integration.md) 协同本机升级版 `sfx-sources`、`procedural-audio`、`audio-mixing`（仅用于真人实拍口播、代码渲染 MG 与无声 B-roll，不触碰原生有声 AI 视频镜头红线）。
+- **炫酷动态字幕引擎（Kinetic Captions）**：新增 `scripts/kinetic_captions.py` 与 `scripts/kinetic_caption_render.mjs`，基于剪后 `edit.json` 真实词时离线确定性渲染透明通道动态字幕（内置 `split-crack` 文字裂开、`vox-paper-rip` 撕纸拍屏、`glitch-slice` 故障切片、`impact-slam` 重磅砸屏、`karaoke-pop` 逐词弹跳、`clean-base` 克制基础 6 套预设），支持导出透明 ProRes 4444 `.mov` / VP9 `.webm` 或直接 FFmpeg 叠合成片，详见 [kinetic-captions.md](references/kinetic-captions.md)。
+
 本仓库原创代码和既有原创资产使用 [MIT](LICENSE)。Hypit 采用**带附加限制的 Apache 2.0 修改版**，涉及多租户托管、商业分发与标识保留等条件；不能把它当成纯 Apache 2.0 或本仓库 MIT 的一部分。上游完整 [Hypit 许可](references/licenses/Hypit-LICENSE.txt)、[video-use MIT 许可](references/licenses/video-use-LICENSE.txt)、固定版本与接口来源均保留在 [第三方来源](references/third-party-sources.md)。按需要另行审阅依赖许可，发布本 Skill 不授予其它依赖、教程原视频、字体或用户素材的权利。
 
 本次新仓库从已交付的完整 156 文件制作版本整理而来，本地来源提交为 `69cacd8cf175bf50e68b4b8c88fc90e0aeb23d58`；既有方法与图像来自 [koubo_worktable](https://github.com/zhou1736948757-cpu/koubo_worktable) 的公开基线 `e39c33b96403a8c674a4d31d4fa73d61cbfe9692`。新仓库使用独立 Git 历史，仅发布审查后的源码、方法摘要、125 张原创参考图与许可；不携带原仓库历史、私人归档、素材、音视频、字体、运行缓存或本机私人路径。原仓库不受本次发布影响。

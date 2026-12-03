@@ -29,3 +29,17 @@
 - 接口依据为本地 Skill、`references/09-视频动画语法.md`、`references/12-口播整片与经验回流.md`、三种被选语法卡、`clip.html/clip.js` 与相关绘图库。`render.py --spec` 的契约是 grammar/duration/fps/size/theme/safe/cues，其中 at 是片内局部时间。本包从当前剪后 token 生成这些时间，不搬源片秒数。
 - 独立适配器使用现有 Chrome/Puppeteer 运行已审阅本地 Canvas 片段，阻止外部浏览器请求；没有执行上游 render.py/qa.py/deliver.py，也不采用其浏览器放宽安全选项。独立验证范围与未运行项单列，不能声称通过上游完整 QA。
 - 引擎按本地文件内容指纹绑定；更新/更换安装后须重新审阅。此指纹是可复现标识，不是上游签名或安全认证。
+
+## 可选 Vox 纸拼贴 B-roll（gbro-collage-broll）
+
+- 准确身份：`gbro-collage-broll`，原始仓库 [pyang5166/gbro-collage-broll](https://github.com/pyang5166/gbro-collage-broll)（中文半调纸拼贴 B-roll 工作流，锁定 `gemini-omni-flash-preview` 首尾帧组装动画）。
+- 本 Skill 仅通过 `references/vox-broll-integration.md` 协同本机已安装的 `gbro-collage-broll` 目录，不复制其脚本或凭据，并严格沿用其三阶段审批门禁（Gate 1 隐喻 → Gate 2 静帧 → Gate 3 视频生成与无声 QA）。
+
+## 可选音频与音效套件（Sound-Skills 完整版）
+
+- 来源仓库：[sxhzju/sound](https://github.com/sxhzju/sound)（2026-11-15 打包完整版，固定提交 `11f673bfda422b27a4d467e38f72fc72d24724e8`），包含 `sfx-sources`、`procedural-audio`、`audio-mixing` 三个独立安装于本地全局目录的子 Skill。
+- 本 Skill 不捆绑第三方音源库（如 VSCO 2 CE / VCSL）或 VST3 插件（Surge XT / sfizz），按 `references/sound-integration.md` 协同调用；第三方音效素材的版权许可（CC0 / CC-BY 等）由使用者在下载时逐项核验。
+
+## 本地透明动态字幕渲染器（Kinetic Captions）
+
+- 原创扩展脚本：`scripts/kinetic_captions.py` 与 `scripts/kinetic_caption_render.mjs`，采用本仓库根目录 MIT 许可；运行时仅依赖本机已安装的 Node.js、Playwright / Puppeteer（自动探测本地 Chrome / Edge）与 FFmpeg，无外部网络请求与收费 API。

@@ -62,3 +62,13 @@
 独立复核新版主片的进入、交接和退出连续帧：主标题明显放大、可读，所查帧未见字幕遮卡或文字裁切；副行“沿用原声”仍偏小但可辨认，实际项目应按终端尺寸继续放大/精简辅助信息。21.8秒图卡与该句字幕同步硬切消失，未额外延长到语义窗口外。未实时全程播放，不据此称全片零遮挡或全程流畅。
 
 此增量没有运行上游 render.py、qa.py、deliver.py，也没有通过其原生完整效率/动感/流畅/框景评分。实际只接入上述3种语法，其余5种可渲语法、第9种讲解员指南、透明 ProRes、声音与人物生成均未运行。没有真实语音/真人，ASR、自然呼吸检测、嘴形、真人完整听审和遮脸验收仍未实测；抽帧检查不是实时全片观看。
+
+## 本地透明动态字幕、Vox 纸拼贴 B-roll 与 Sound-Skills 扩展验证（2026-12）
+
+本轮在 Windows（Python 3.10.11、Node v24.13.0、FFmpeg 9.0.2、本地 Edge + `playwright-core`）完成扩展验证：
+
+- **全量单元测试**：`python -m unittest discover -s tests -v` **45 项全部通过**（原 40 项 + `tests/test_kinetic_captions.py` 新增 5 项，覆盖非 `produce` 模式门禁、拒绝原片秒数、未知预设拦截、重叠 token 覆盖拒绝、保留相邻词、以及 `edit_key` 变更拒绝旧字幕 spec）。
+- **语法与链接核验**：`node --check scripts/kinetic_caption_render.mjs` 通过；全库 843 条本地 Markdown 相对引用全部存在，无死链、无本机私人路径泄漏。
+- **动态字幕离线实测渲染**：基于合成剪后 `edit.json` 实际渲染 10 秒 720×1280/30fps（300 帧）全 6 套预设预览片（`clean-base`、`split-crack`、`vox-paper-rip`、`glitch-slice`、`impact-slam`、`karaoke-pop`），平均逐帧捕获约 22ms，重复语义时刻像素哈希完全一致，浏览器错误与外部请求均为 0。另导出 2.2 秒 66 帧独立透明通道 `split-crack` 轨道，FFprobe 验证为 `prores` / `yuva444p12le`（含 Alpha 透明通道）。
+- **逐帧视觉审查与修正**：首轮审查联系表发现 `clean-base` 因 `pre-wrap` 引入缩进空行、`split-crack` 在含 `reveal_text` 时裂缝间距偏窄略有遮挡笔画；修正 `assets/kinetic-stage.html` 并复渲染后，二次审查确认单行居中干净、锯齿裂口与斜切副标互不遮挡、中文字形清晰无豆腐块。
+- **未运行与边界**：`gbro-collage-broll` 与 `Sound-Skills` 仅完成协同集成文档与本地脚本入口校验（`sfx-sources/scripts/sfx.py` 仅标准库可用，`procedural-audio` 需另建 venv 安装 `soundfile` 等依赖）；本轮未调用在线 Gemini Omni Flash 生视频、未在真实口播上做全片混音听审，仍须按对应审批门禁与真实验收流程执行。

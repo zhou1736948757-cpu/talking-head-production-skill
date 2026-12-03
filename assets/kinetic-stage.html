@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<style>
+/*__FONT_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: /*__W__*/px;
+  height: /*__H__*/px;
+  overflow: hidden;
+  background: transparent !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+#stage {
+  position: relative;
+  width: /*__W__*/px;
+  height: /*__H__*/px;
+  overflow: hidden;
+  background: transparent;
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+(() => {
+  const SPEC = window.__KINETIC_SPEC__;
+  const W = SPEC.width;
+  const H = SPEC.height;
+  const IS_VERT = H >= W;
+  const BASE_UNIT = Math.min(W, H);
+  const FONT_MAIN = SPEC.font ? "'KineticPrimary', 'Microsoft YaHei', 'PingFang SC', sans-serif" : "'Microsoft YaHei', 'PingFang SC', sans-serif";
+  const FONT_SUB = SPEC.sub_font ? "'KineticSecondary', 'KineticPrimary', 'Songti SC', serif" : FONT_MAIN;
+
+  function hash(a, b = 0, c = 0) {
+    let h = Math.imul((a | 0) ^ 0x9E3779B9, 0x85EBCA6B)
+          ^ Math.imul(((b | 0) + 0x632BE5AB) | 0, 0xC2B2AE35)
+          ^ Math.imul(((c | 0) + 0x27D4EB2F) | 0, 0x165667B1);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x2C1B3C6D);
+    h ^= h >>> 12;
+    h = Math.imul(h, 0x297A2D39);
+    h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  }
+  function sgn(a, b = 0, c = 0) { return hash(a, b, c) * 2 - 1; }
+  function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeOutCubic(p) { const u = 1 - clamp(p); return 1 - u * u * u; }
+  function easeOutExpo(p) { const c = clamp(p); return c >= 1 ? 1 : 1 - Math.pow(2, -10 * c); }
+  function easeInCubic(p) { const c = clamp(p); return c * c * c; }
+  function easeOutBack(p, s = 1.85) {
+    const u = clamp(p) - 1;
+    return 1 + (s + 1) * u * u * u + s * u * u;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function visualLen(str) {
+    let n = 0;
+    for (const ch of String(str)) {
+      n += /[\u0000-\u00ff]/.test(ch) ? 0.56 : 1.0;
+    }
+    return Math.max(1, n);
+  }
+  function fitFontSize(text, targetSize, maxWidthPx) {
+    const vlen = visualLen(text);
+    const estWidth = vlen * targetSize * 1.04;
+    if (estWidth <= maxWidthPx) return targetSize;
+    return Math.max(20, Math.floor(targetSize * (maxWidthPx / estWidth)));
+  }
+
+  function getActiveCue(t) {
+    const cues = SPEC.cues || [];
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i];
+      if (t >= c.start - 1e-6 && t < c.end - 1e-6) {
+        return { cue: c, index: i };
+      }
+    }
+    return null;
+  }
+
+  // 1) clean-base: restrained editorial baseline subtitle
+  function renderCleanBase(cue, t, idx) {
+    const localT = t - cue.start;
+    const rem = cue.end - t;
+    const inP = easeOutCubic(localT / 0.14);
+    const outP = rem < 0.12 ? easeOutCubic(rem / 0.12) : 1;
+    const alpha = clamp(inP * outP);
+    const yRatio = cue.y ?? (IS_VERT ? 0.80 : 0.85);
+    const baseSize = Math.round(BASE_UNIT * (IS_VERT ? 0.052 : 0.044) * (cue.scale || 1));
+    const fontSize = fitFontSize(cue.text, baseSize, W * 0.84);
+    const accent = cue.accent || '#FFE45E';
+    const words = cue.words && cue.words.length ? cue.words : [{ text: cue.text, start: cue.start, end: cue.end }];
+    const emphasisSet = new Set(cue.emphasis || []);
+
+    const spans = words.map((w) => {
+      const active = t >= w.start - 0.02 && t <= w.end + 0.04;
+      const isEm = emphasisSet.has(w.text) || (cue.emphasis || []).some(e => e && w.text.includes(e));
+      const color = isEm ? accent : (active ? '#FFFFFF' : 'rgba(255,255,255,0.88)');
+      const shadow = isEm ? '0 2px 12px rgba(0,0,0,0.65)' : '0 2px 6px rgba(0,0,0,0.55)';
+      return `<span style="color:${color};font-weight:${isEm ? 800 : 700};text-shadow:${shadow};">${esc(w.text)}</span>`;
+    }).join('');
+
+    const dy = lerp(12, 0, inP);
+    return `<div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;transform:translate(-50%,-50%) translateY(${dy.toFixed(1)}px);opacity:${alpha.toFixed(3)};width:${Math.round(W * 0.88)}px;text-align:center;"><div style="display:inline-block;padding:${Math.round(fontSize * 0.24)}px ${Math.round(fontSize * 0.48)}px;border-radius:${Math.round(fontSize * 0.24)}px;background:rgba(12,16,24,0.76);border:1.5px solid rgba(255,255,255,0.16);box-shadow:0 8px 24px rgba(0,0,0,0.36);font-family:${FONT_MAIN};font-size:${fontSize}px;line-height:1.28;letter-spacing:0.02em;white-space:normal;">${spans}</div></div>`;
+  }
+
+  // 2) split-crack: Jagged diagonal fracture splitting text into two shifting halves + luminous seam + shards + optional reveal_text
+  function renderSplitCrack(cue, t, idx) {
+    const localT = t - cue.start;
+    const dur = Math.max(0.25, cue.end - cue.start);
+    const rem = cue.end - t;
+
+    const yRatio = cue.y ?? (IS_VERT ? 0.64 : 0.72);
+    const text = cue.text;
+    const revealText = cue.reveal_text || '';
+    const primaryColor = cue.color || '#FFFFFF';
+    const accent = cue.accent || '#FF3B30';
+    const glow = cue.glow || '#FFE600';
+    const strokeColor = cue.stroke || '#0A0D14';
+
+    const targetSize = Math.round(BASE_UNIT * (IS_VERT ? 0.118 : 0.098) * (cue.scale || 1));
+    const fontSize = fitFontSize(text, targetSize, W * 0.82);
+    const boxW = W;
+    const boxH = Math.round(fontSize * 3.6);
+    const cy = Math.round(boxH * 0.50);
+    const cx = Math.round(boxW * 0.50);
+
+    const slamEnd = Math.min(0.15, dur * 0.14);
+    const crackStart = Math.min(0.20, dur * 0.18);
+    const crackSpan = Math.min(0.28, dur * 0.25);
+    const outDur = Math.min(0.16, dur * 0.16);
+
+    const slamP = easeOutExpo(localT / Math.max(0.06, slamEnd));
+    const crackRaw = clamp((localT - crackStart) / Math.max(0.12, crackSpan));
+    const crackP = easeOutBack(crackRaw, 1.25);
+    const crackClamped = clamp(crackRaw);
+    const outP = rem < outDur ? easeInCubic(1 - rem / outDur) : 0;
+
+    const shakeEnv = crackRaw > 0 && crackRaw < 0.45 ? Math.sin(crackRaw * Math.PI * 10) * (1 - crackRaw / 0.45) : 0;
+    const shakeX = shakeEnv * sgn(idx, 11, Math.floor(localT * 60)) * 7;
+    const shakeY = shakeEnv * sgn(idx, 23, Math.floor(localT * 60)) * 5;
+
+    const textSpanW = Math.min(W * 0.82, visualLen(text) * fontSize * 1.04);
+    const leftX = cx - textSpanW * 0.52;
+    const rightX = cx + textSpanW * 0.52;
+    const segs = 12;
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const px = lerp(leftX, rightX, f);
+      const slopeY = lerp(cy + fontSize * 0.16, cy - fontSize * 0.16, f);
+      const jag = (i === 0 || i === segs) ? 0 : sgn(idx, i, 77) * fontSize * (0.11 + 0.06 * hash(idx, i, 31));
+      pts.push([px, slopeY + jag]);
+    }
+
+    const polyLineStr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const upperPoly = [
+      `0,0`, `${boxW},0`, `${boxW},${pts[segs][1].toFixed(1)}`,
+      ...pts.slice().reverse().map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`),
+      `0,${pts[0][1].toFixed(1)}`
+    ].join(' ');
+    const lowerPoly = [
+      `0,${pts[0][1].toFixed(1)}`,
+      ...pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`),
+      `${boxW},${pts[segs][1].toFixed(1)}`, `${boxW},${boxH}`, `0,${boxH}`
+    ].join(' ');
+
+    const gapBase = revealText ? fontSize * 0.62 : fontSize * 0.26;
+    const sepY = crackP * gapBase + outP * fontSize * 0.9;
+    const sepX = crackP * fontSize * 0.14 + outP * fontSize * 0.7;
+    const rotDeg = crackP * 2.2 + outP * 5.0;
+    const enterScale = lerp(1.52, 1.0, slamP);
+    const globalOpacity = clamp(slamP * 1.4) * (1 - outP);
+
+    // Bright lightning crack at fracture moment; softens cleanly once reveal_text settles
+    const settleFloor = revealText ? 0.22 : 0.62;
+    const flashOpacity = crackRaw <= 0 ? 0 : (crackRaw < 0.28 ? lerp(0, 1, crackRaw / 0.28) : lerp(1, settleFloor, (crackRaw - 0.28) / 0.72)) * (1 - outP);
+    const slashDashLen = textSpanW * 1.4;
+    const slashOffset = slashDashLen * (1 - easeOutCubic(crackRaw * 2.2));
+
+    let shardsSvg = '';
+    if (crackRaw > 0.02) {
+      const shardP = easeOutCubic(clamp((localT - crackStart) / 0.56));
+      const shardFade = clamp(1 - Math.max(0, (localT - crackStart - 0.34) / 0.48)) * (1 - outP);
+      if (shardFade > 0.01) {
+        for (let s = 0; s < 18; s++) {
+          const pt = pts[1 + (s % (segs - 1))];
+          const dir = (s % 2 === 0 ? -1 : 1);
+          const dist = (fontSize * (0.45 + 1.15 * hash(idx, s, 91))) * shardP;
+          const angle = Math.atan2(dir * (0.60 + hash(idx, s, 12)), sgn(idx, s, 45) * 1.15);
+          const sx = pt[0] + Math.cos(angle) * dist;
+          const sy = pt[1] + Math.sin(angle) * dist;
+          const sz = Math.max(5, fontSize * (0.055 + 0.09 * hash(idx, s, 63)) * (1 - shardP * 0.28));
+          const rot = sgn(idx, s, 88) * 195 * shardP;
+          const col = s % 3 === 0 ? glow : (s % 3 === 1 ? accent : primaryColor);
+          shardsSvg += `<polygon points="0,${(-sz).toFixed(1)} ${(sz * 0.85).toFixed(1)},${(sz * 0.45).toFixed(1)} ${(-sz * 0.7).toFixed(1)},${(sz * 0.75).toFixed(1)}" fill="${col}" opacity="${shardFade.toFixed(3)}" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${rot.toFixed(1)})"/>`;
+        }
+      }
+    }
+
+    let revealSvg = '';
+    if (revealText && crackRaw > 0.18) {
+      const revP = easeOutBack((crackRaw - 0.18) / 0.62, 1.3);
+      const revAlpha = clamp((crackRaw - 0.18) / 0.22) * (1 - outP);
+      const revFont = fitFontSize(revealText, Math.round(fontSize * 0.38), W * 0.74);
+      const pillW = Math.min(W * 0.82, visualLen(revealText) * revFont * 1.10 + revFont * 1.15);
+      const pillH = revFont * 1.44;
+      revealSvg = `
+        <g transform="translate(${cx},${cy}) scale(${(0.55 + 0.45 * revP).toFixed(3)})" opacity="${revAlpha.toFixed(3)}">
+          <g transform="skewX(-8)">
+            <rect x="${(-pillW / 2).toFixed(1)}" y="${(-pillH / 2).toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="3" fill="${accent}" stroke="${strokeColor}" stroke-width="3.5"/>
+          </g>
+          <text x="0" y="1" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${revFont}" font-weight="900" fill="${glow}" stroke="${strokeColor}" stroke-width="2" paint-order="stroke fill" letter-spacing="0.03em">${esc(revealText)}</text>
+        </g>`;
+    }
+
+    const strokeW = Math.max(6, Math.round(fontSize * 0.11));
+    const textElem = (fill) => `
+      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central"
+            font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900"
+            fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-linejoin="round" paint-order="stroke fill"
+            letter-spacing="${Math.round(fontSize * 0.03)}">${esc(text)}</text>`;
+
+    const seamGlow = crackRaw > 0 ? `
+      <g opacity="${(flashOpacity * 0.95).toFixed(3)}">
+        <polyline points="${polyLineStr}" fill="none" stroke="${accent}" stroke-width="${(fontSize * 0.18 * (0.6 + 0.4 * crackClamped)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${slashDashLen.toFixed(1)}" stroke-dashoffset="${slashOffset.toFixed(1)}" filter="url(#crackGlow-${idx})"/>
+        <polyline points="${polyLineStr}" fill="none" stroke="${glow}" stroke-width="${Math.max(3.5, fontSize * 0.055).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${slashDashLen.toFixed(1)}" stroke-dashoffset="${slashOffset.toFixed(1)}"/>
+      </g>` : '';
+
+    return `
+      <div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;width:${boxW}px;height:${boxH}px;transform:translate(-50%,-50%) translate(${shakeX.toFixed(1)}px,${shakeY.toFixed(1)}px) scale(${enterScale.toFixed(3)});opacity:${globalOpacity.toFixed(3)};">
+        <svg width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}" overflow="visible">
+          <defs>
+            <clipPath id="splitUp-${idx}"><polygon points="${upperPoly}"/></clipPath>
+            <clipPath id="splitDown-${idx}"><polygon points="${lowerPoly}"/></clipPath>
+            <filter id="crackGlow-${idx}" x="-20%" y="-40%" width="140%" height="180%">
+              <feGaussianBlur stdDeviation="8" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="hardShadow-${idx}" x="-15%" y="-25%" width="130%" height="150%">
+              <feDropShadow dx="0" dy="8" stdDeviation="4" flood-color="#000000" flood-opacity="0.65"/>
+            </filter>
+          </defs>
+          ${seamGlow}
+          <g filter="url(#hardShadow-${idx})">
+            <g transform="translate(${(-sepX).toFixed(2)},${(-sepY).toFixed(2)}) rotate(${(-rotDeg).toFixed(2)} ${cx} ${cy})" clip-path="url(#splitUp-${idx})">
+              ${textElem(primaryColor)}
+            </g>
+            <g transform="translate(${(sepX).toFixed(2)},${(sepY).toFixed(2)}) rotate(${(rotDeg).toFixed(2)} ${cx} ${cy})" clip-path="url(#splitDown-${idx})">
+              ${textElem(primaryColor)}
+            </g>
+          </g>
+          ${revealSvg}
+          ${shardsSvg}
+        </svg>
+      </div>`;
+  }
+
+  // 3) vox-paper-rip: 12fps torn kraft/cream paper strip slap + Vox yellow highlighter swipe + editorial red underline
+  function renderVoxPaperRip(cue, t, idx) {
+    const qT = Math.floor((t - cue.start) * 12 + 1e-6) / 12;
+    const localT = Math.max(0, qT);
+    const rem = cue.end - t;
+    const slapP = easeOutExpo(localT / 0.16);
+    const outP = rem < 0.12 ? easeInCubic(1 - rem / 0.12) : 0;
+
+    const yRatio = cue.y ?? (IS_VERT ? 0.74 : 0.80);
+    const targetSize = Math.round(BASE_UNIT * (IS_VERT ? 0.074 : 0.064) * (cue.scale || 1));
+    const fontSize = fitFontSize(cue.text, targetSize, W * 0.74);
+    const tilt = sgn(idx, 19, 3) * 2.2;
+    const scale = lerp(1.24, 1.0, slapP);
+    const shadowBlur = lerp(24, 9, slapP);
+    const shadowOff = lerp(18, 7, slapP);
+    const alpha = clamp(slapP * 3) * (1 - outP);
+
+    const padX = Math.round(fontSize * 0.78);
+    const padY = Math.round(fontSize * 0.44);
+    const stripW = Math.min(Math.round(W * 0.88), Math.round(visualLen(cue.text) * fontSize * 1.08 + padX * 2));
+    const stripH = Math.round(fontSize * 1.40 + padY * 2);
+
+    const topPts = [];
+    const botPts = [];
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const x = (stripW * i) / steps;
+      const ty = 4 + hash(idx, i, 5) * 6;
+      const by = stripH - 4 - hash(idx, i, 17) * 6;
+      topPts.push(`${x.toFixed(1)},${ty.toFixed(1)}`);
+      botPts.push(`${x.toFixed(1)},${by.toFixed(1)}`);
+    }
+    const leftPts = [];
+    const rightPts = [];
+    for (let j = 1; j < 6; j++) {
+      const y = (stripH * j) / 6;
+      leftPts.push(`${(3 + hash(idx, j, 29) * 7).toFixed(1)},${y.toFixed(1)}`);
+      rightPts.push(`${(stripW - 3 - hash(idx, j, 41) * 7).toFixed(1)},${y.toFixed(1)}`);
+    }
+    const paperPoly = [...topPts, ...rightPts, ...botPts.reverse(), ...leftPts.reverse()].join(' ');
+
+    const hlP = easeOutCubic((localT - 0.16) / 0.28);
+    const hlColor = cue.accent || '#F9E547';
+    const inkColor = cue.color || '#1F1D1A';
+    const hlW = Math.round((stripW - padX * 1.45) * hlP);
+    const hlX = Math.round(padX * 0.72);
+    const hlY = Math.round(stripH * 0.50 - fontSize * 0.38);
+    const hlH = Math.round(fontSize * 0.84);
+
+    const redP = easeOutCubic((localT - 0.34) / 0.22);
+    const redLine = redP > 0 ? `<line x1="${hlX}" y1="${Math.round(stripH - padY * 0.52)}" x2="${Math.round(hlX + (stripW - padX * 1.45) * redP)}" y2="${Math.round(stripH - padY * 0.52 + sgn(idx, 9, 2) * 2)}" stroke="#C23A2B" stroke-width="${Math.max(3, Math.round(fontSize * 0.068))}" stroke-linecap="round"/>` : '';
+
+    return `
+      <div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${tilt.toFixed(2)}deg) scale(${scale.toFixed(3)}) translateY(${(outP * 40).toFixed(1)}px);opacity:${alpha.toFixed(3)};">
+        <svg width="${stripW}" height="${stripH}" viewBox="0 0 ${stripW} ${stripH}" overflow="visible">
+          <defs>
+            <filter id="paperShadow-${idx}" x="-20%" y="-30%" width="140%" height="170%">
+              <feDropShadow dx="${shadowOff.toFixed(1)}" dy="${shadowOff.toFixed(1)}" stdDeviation="${shadowBlur.toFixed(1)}" flood-color="rgb(58,42,24)" flood-opacity="0.52"/>
+            </filter>
+            <pattern id="paperGrain-${idx}" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="3" r="0.7" fill="rgba(90,75,55,0.11)"/>
+              <circle cx="9" cy="8" r="0.6" fill="rgba(90,75,55,0.09)"/>
+              <circle cx="6" cy="11" r="0.5" fill="rgba(120,100,75,0.08)"/>
+            </pattern>
+          </defs>
+          <g filter="url(#paperShadow-${idx})">
+            <polygon points="${paperPoly}" fill="#F4EDE0" stroke="#FBF8F1" stroke-width="2.5"/>
+            <polygon points="${paperPoly}" fill="url(#paperGrain-${idx})"/>
+          </g>
+          ${hlW > 1 ? `<rect x="${hlX}" y="${hlY}" width="${hlW}" height="${hlH}" rx="3" fill="${hlColor}" opacity="0.88" style="mix-blend-mode:multiply"/>` : ''}
+          ${redLine}
+          <text x="${stripW / 2}" y="${stripH / 2 + 1}" text-anchor="middle" dominant-baseline="central"
+                font-family="${FONT_SUB}" font-size="${fontSize}" font-weight="900" fill="${inkColor}" letter-spacing="0.03em">${esc(cue.text)}</text>
+        </svg>
+      </div>`;
+  }
+
+  // 4) glitch-slice: Horizontal band tearing + RGB chromatic split
+  function renderGlitchSlice(cue, t, idx) {
+    const localT = t - cue.start;
+    const rem = cue.end - t;
+    const yRatio = cue.y ?? (IS_VERT ? 0.68 : 0.76);
+    const targetSize = Math.round(BASE_UNIT * (IS_VERT ? 0.098 : 0.084) * (cue.scale || 1));
+    const fontSize = fitFontSize(cue.text, targetSize, W * 0.84);
+
+    const inGlitch = localT < 0.30 ? (1 - localT / 0.30) : 0;
+    const outGlitch = rem < 0.16 ? (1 - rem / 0.16) : 0;
+    const microWindow = (localT > 0.50 && ((localT * 2.8) % 1) < 0.14) ? 0.42 : 0;
+    const intensity = Math.max(inGlitch, outGlitch, microWindow);
+    const frameId = Math.floor(t * SPEC.fps);
+    const alpha = clamp(localT / 0.04) * clamp(rem / 0.05);
+
+    const boxW = W;
+    const boxH = Math.round(fontSize * 2.1);
+    const cx = boxW / 2;
+    const cy = boxH / 2;
+    const bands = 5;
+    const strokeW = Math.max(5, Math.round(fontSize * 0.095));
+    const mainCol = cue.color || '#FFFFFF';
+    const cyan = cue.accent || '#00F0FF';
+    const magenta = cue.glow || '#FF2A6D';
+
+    let defs = '';
+    let slices = '';
+    const bandTop = cy - fontSize * 0.72;
+    const bandTotal = fontSize * 1.44;
+    for (let b = 0; b < bands; b++) {
+      const y0 = bandTop + (bandTotal * b) / bands;
+      const bh = bandTotal / bands + 1;
+      defs += `<clipPath id="gl-${idx}-${b}"><rect x="0" y="${y0.toFixed(1)}" width="${boxW}" height="${bh.toFixed(1)}"/></clipPath>`;
+      const dx = intensity > 0.01 ? sgn(idx, frameId, b * 17 + 3) * fontSize * 0.46 * intensity : 0;
+      const rgbShift = intensity > 0.01 ? (5 + fontSize * 0.14 * intensity) : 3.0;
+      slices += `
+        <g clip-path="url(#gl-${idx}-${b})" transform="translate(${dx.toFixed(1)},0)">
+          <text x="${(cx - rgbShift).toFixed(1)}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900" fill="${cyan}" opacity="${(0.60 + 0.35 * intensity).toFixed(2)}">${esc(cue.text)}</text>
+          <text x="${(cx + rgbShift).toFixed(1)}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900" fill="${magenta}" opacity="${(0.60 + 0.35 * intensity).toFixed(2)}">${esc(cue.text)}</text>
+          <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900" fill="${mainCol}" stroke="#090D16" stroke-width="${strokeW}" stroke-linejoin="round" paint-order="stroke fill">${esc(cue.text)}</text>
+        </g>`;
+    }
+
+    let bars = '';
+    if (intensity > 0.12) {
+      for (let k = 0; k < 5; k++) {
+        const bx = cx + sgn(idx, frameId, k + 90) * W * 0.34;
+        const by = cy + sgn(idx, frameId, k + 120) * fontSize * 0.56;
+        const bw = fontSize * (0.65 + hash(idx, frameId, k + 150) * 1.45);
+        const bh = Math.max(3, fontSize * 0.065);
+        bars += `<rect x="${(bx - bw / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${k % 2 === 0 ? cyan : magenta}" opacity="${(intensity * 0.88).toFixed(2)}"/>`;
+      }
+    }
+
+    return `
+      <div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;width:${boxW}px;height:${boxH}px;transform:translate(-50%,-50%);opacity:${alpha.toFixed(3)};">
+        <svg width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}" overflow="visible">
+          <defs>${defs}</defs>
+          ${slices}
+          ${bars}
+        </svg>
+      </div>`;
+  }
+
+  // 5) impact-slam: Heavy scale slam + shockwave ring + hard drop shadow
+  function renderImpactSlam(cue, t, idx) {
+    const localT = t - cue.start;
+    const rem = cue.end - t;
+    const yRatio = cue.y ?? (IS_VERT ? 0.60 : 0.68);
+    const targetSize = Math.round(BASE_UNIT * (IS_VERT ? 0.128 : 0.108) * (cue.scale || 1));
+    const fontSize = fitFontSize(cue.text, targetSize, W * 0.84);
+
+    const slamDur = 0.15;
+    const p = clamp(localT / slamDur);
+    const scale = p < 1 ? lerp(2.35, 0.96, easeOutExpo(p)) : lerp(0.96, 1.0, easeOutCubic((localT - slamDur) / 0.12));
+    const impactAge = localT - slamDur;
+    const shake = (impactAge >= 0 && impactAge < 0.16) ? Math.sin(impactAge * 95) * (1 - impactAge / 0.16) * 8 : 0;
+    const outP = rem < 0.12 ? easeInCubic(1 - rem / 0.12) : 0;
+    const alpha = clamp(localT / 0.04) * (1 - outP);
+
+    const accent = cue.accent || '#FFE135';
+    const subCol = cue.color || '#FFFFFF';
+    const ringP = impactAge > 0 ? clamp(impactAge / 0.36) : 0;
+    const ringAlpha = impactAge > 0 ? clamp(1 - ringP) * 0.88 : 0;
+    const ringR = lerp(fontSize * 0.45, fontSize * 2.2, easeOutCubic(ringP));
+
+    const boxW = W;
+    const boxH = Math.round(fontSize * 2.8);
+    const cx = boxW / 2;
+    const cy = boxH / 2;
+    const strokeW = Math.max(7, Math.round(fontSize * 0.12));
+
+    const subLine = cue.reveal_text ? `<text x="${cx}" y="${cy + fontSize * 0.86}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${Math.round(fontSize * 0.38)}" font-weight="800" fill="${subCol}" stroke="#0A0D14" stroke-width="${Math.max(4, Math.round(fontSize * 0.055))}" paint-order="stroke fill">${esc(cue.reveal_text)}</text>` : '';
+
+    return `
+      <div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;width:${boxW}px;height:${boxH}px;transform:translate(-50%,-50%) translate(${(shake * 0.5).toFixed(1)}px,${shake.toFixed(1)}px) scale(${(scale * (1 + outP * 0.18)).toFixed(3)});opacity:${alpha.toFixed(3)};">
+        <svg width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}" overflow="visible">
+          ${ringAlpha > 0.01 ? `<ellipse cx="${cx}" cy="${cy}" rx="${(ringR * 1.45).toFixed(1)}" ry="${(ringR * 0.56).toFixed(1)}" fill="none" stroke="${accent}" stroke-width="${(7 * (1 - ringP) + 1.5).toFixed(1)}" opacity="${ringAlpha.toFixed(3)}"/>` : ''}
+          <text x="${cx}" y="${cy + Math.round(fontSize * 0.09)}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900" fill="#090D16" stroke="#090D16" stroke-width="${strokeW}" stroke-linejoin="round" paint-order="stroke fill">${esc(cue.text)}</text>
+          <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${FONT_MAIN}" font-size="${fontSize}" font-weight="900" fill="${accent}" stroke="#090D16" stroke-width="${strokeW}" stroke-linejoin="round" paint-order="stroke fill">${esc(cue.text)}</text>
+          ${subLine}
+        </svg>
+      </div>`;
+  }
+
+  // 6) karaoke-pop: Viral word-by-word elastic pop + highlight pill
+  function renderKaraokePop(cue, t, idx) {
+    const localT = t - cue.start;
+    const rem = cue.end - t;
+    const alpha = clamp(localT / 0.10) * clamp(rem / 0.10);
+    const yRatio = cue.y ?? (IS_VERT ? 0.77 : 0.83);
+    const targetSize = Math.round(BASE_UNIT * (IS_VERT ? 0.070 : 0.058) * (cue.scale || 1));
+    const fontSize = fitFontSize(cue.text, targetSize, W * 0.80);
+    const accent = cue.accent || '#FFE135';
+    const activeBg = cue.glow || '#FF3B30';
+    const words = cue.words && cue.words.length ? cue.words : [{ text: cue.text, start: cue.start, end: cue.end }];
+    const emphasisSet = new Set(cue.emphasis || []);
+
+    const items = words.map((w, wi) => {
+      const isCurrent = t >= w.start - 0.015 && t < w.end + 0.02;
+      const isPast = t >= w.end + 0.02;
+      const wAge = Math.max(0, t - w.start);
+      const pop = isCurrent ? lerp(0.86, 1.18, easeOutBack(wAge / 0.14, 2.2)) : 1.0;
+      const tilt = isCurrent ? sgn(idx, wi, 53) * 3.0 : 0;
+      const isEm = emphasisSet.has(w.text) || (cue.emphasis || []).some(e => e && w.text.includes(e));
+
+      const color = isCurrent ? '#FFFFFF' : (isEm ? accent : (isPast ? '#F5F7FA' : 'rgba(255,255,255,0.68)'));
+      const bg = isCurrent ? activeBg : 'transparent';
+      const pad = isCurrent ? `${Math.round(fontSize * 0.08)}px ${Math.round(fontSize * 0.18)}px` : `${Math.round(fontSize * 0.08)}px ${Math.round(fontSize * 0.04)}px`;
+      const strokeCss = `-webkit-text-stroke:${Math.max(2, Math.round(fontSize * 0.06))}px #0A0D14;paint-order:stroke fill;`;
+      return `<span style="display:inline-block;padding:${pad};margin:0 ${Math.round(fontSize * 0.03)}px;border-radius:${Math.round(fontSize * 0.18)}px;background:${bg};color:${color};transform:scale(${pop.toFixed(3)}) rotate(${tilt.toFixed(2)}deg);${strokeCss}text-shadow:0 4px 10px rgba(0,0,0,0.7);">${esc(w.text)}</span>`;
+    }).join('');
+
+    return `
+      <div style="position:absolute;left:50%;top:${(yRatio * 100).toFixed(2)}%;transform:translate(-50%,-50%);opacity:${alpha.toFixed(3)};width:${Math.round(W * 0.90)}px;text-align:center;font-family:${FONT_MAIN};font-size:${fontSize}px;font-weight:900;line-height:1.32;">
+        ${items}
+      </div>`;
+  }
+
+  const stage = document.getElementById('stage');
+  window.__renderFrame = function(t) {
+    const active = getActiveCue(t);
+    if (!active) {
+      stage.innerHTML = '';
+      return;
+    }
+    const { cue, index } = active;
+    const preset = cue.preset || SPEC.default_preset || 'clean-base';
+    if (preset === 'split-crack') stage.innerHTML = renderSplitCrack(cue, t, index);
+    else if (preset === 'vox-paper-rip') stage.innerHTML = renderVoxPaperRip(cue, t, index);
+    else if (preset === 'glitch-slice') stage.innerHTML = renderGlitchSlice(cue, t, index);
+    else if (preset === 'impact-slam') stage.innerHTML = renderImpactSlam(cue, t, index);
+    else if (preset === 'karaoke-pop') stage.innerHTML = renderKaraokePop(cue, t, index);
+    else stage.innerHTML = renderCleanBase(cue, t, index);
+  };
+
+  document.fonts.ready.then(() => { window.__ready = true; });
+})();
+</script>
+</body>
+</html>
