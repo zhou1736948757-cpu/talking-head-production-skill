@@ -1,78 +1,50 @@
 ---
 name: write-edit-talking-head
-description: 为中文口播写稿、改稿、分析参考、设计字幕与剪辑方案，或用已有真人素材经可逆粗剪、炫酷动态字幕（裂开/撕纸/故障/砸屏/逐词弹跳）、Vox 纸拼贴 B-roll（gbro-collage-broll）、Sound-Skills 音频混音与 Hypit 制作实际视频及可编辑工程。用户提到口播稿、口播字幕、动态字幕、裂开字幕、排版、节奏、纸拼贴 B-roll、口播音效混音、小盖帽剪辑、参考复用或口播成片时使用；先沿用已知信息，再确认节奏、呼吸停顿与必留内容，按只分析、剪辑方案、制作成片分流。
+description: 中文口播与深度解说全链路制作：写稿/改稿、分析参考、华尔街/小Lin说式量化剪辑节奏编排与光流死屏自检、气口保护原片帧率可逆粗剪、纯正 Vox 编辑部纸媒 MG 动画（12+30 混帧率/撕纸/拍桌/荧光笔/手绘抖动/左下暖纸圆窗）、Wallstreet/小Lin说精装包装（16:9 横屏 35 场景+挂墙换世界、9:16 竖屏 vpro 20 组件与真道具、支持有真人与无人出镜）、Vox 纸拼贴隐喻 B-roll（gbro-collage-broll）、炫酷动态字幕（split-crack/vox-paper-rip/glitch-slice/impact-slam/karaoke-pop）、Sound-Skills 音效混音与 Hypit 可编辑工程。用户提到口播稿、口播剪辑、口播节奏、小Lin说风格、财经/科技解读、wallstreet-explainer、Vox 动画、纸媒 MG、纸拼贴 B-roll、动态字幕、裂开字幕、排分镜/导演表、口播音效混音或口播成片时使用；先沿用已知信息，再按轻任务与制作轨道渐进加载。
 ---
 
-# 口播写作与剪辑
+# 口播写作、节奏与动画制作
 
-把用户真正要讲的内容变成能说清、看清、剪得出来的口播。只交付这次需要的部分。
+把用户真正要讲的内容变成**说得清、节奏稳、画面高级、剪得出来**的口播或深度解说成片。只交付这次需要的部分；先跑 `python scripts/doctor.py` 可一眼确认本机工具与轨道就绪状态。
 
-## 先确定这次要做什么
+## 一、先确定任务类型（渐进加载，不堆无关上下文）
 
-从用户和现有材料提取：主题、给谁看、希望观众理解或做什么、平台/画幅、目标时长、已有稿件、是否出镜与可用素材。已经明确的信息不要重问。缺失信息只有会改变方案时才问；其余用简短的可调整假设继续。
+从用户和现有材料提取：主题、给谁看、平台/画幅（16:9 或 9:16）、目标时长、已有稿件、是否出镜与可用素材。已明确的信息不重问；缺失信息只有会改变方案时才问。
 
-- **写稿或改稿**：读 [writing-and-delivery.md](references/writing-and-delivery.md)。给可直接说的正文；必要时附少量改动理由。不要顺带展开完整后期方案。
-- **字幕、画面、排版或剪辑制作**：读 [visual-and-editing.md](references/visual-and-editing.md)；按 [visual-reference-guide.md](references/visual-reference-guide.md) 选择相关构图，并实际打开对应图片再设计。围绕现有内容和素材提出可执行方案；未要求改观点时不要擅自重写。
-- **从选题到成片的整套方案**：读以上文字方法，先把内容顺序讲清，再选图并设计视听表达。不要用动画弥补论证缺口。
-- **审校现有稿件或成片**：只读与问题相关的参考；优先指出最影响理解的几处，给出原位置、问题、改法和取舍。按实际证据评估：稿件可审内容，静帧可审可见版式；真实动态与声音分别需要对应片段，未听音不评价实际表演或混音。
-- **解释“方法从哪里来”**：查 [corpus-evidence.md](references/corpus-evidence.md)，给具体 BV 和相应时间段。按方法文件中的 BV 检索对应条目，不必通读整个索引。
+- **写稿或改稿**：读 [writing-and-delivery.md](references/writing-and-delivery.md)。给可直接说的正文与少量改动理由，不顺带展开后期工程。
+- **审校现有稿件或成片**：只读相关参考；评估成片节奏与死屏时，直接对视频跑 `scripts/motion_check.py` 与 `scripts/strip.py` 取实证，未听音不评价表演或混音。
+- **剪辑方案、分镜 / 导演表或解决“节奏不好”**：**必读 [rhythm-and-pacing.md](references/rhythm-and-pacing.md)** 与 [visual-and-editing.md](references/visual-and-editing.md)；涉及静态构图参考时按 [visual-reference-guide.md](references/visual-reference-guide.md) 实际打开对应图片再设计。所有分镜/方案必须先定「一句话主旨、全片唯一 `hero`、轻中重三档呼吸、段落门形态切换、每镜 `says` 与承接」，并用 `scripts/rhythm_audit.py` 过红线检查。
+- **解释“方法从哪里来”**：查 [corpus-evidence.md](references/corpus-evidence.md)，按方法文件中的 BV 检索对应条目。
 
-## 分析后接入制作
+## 二、量化剪辑节奏硬骨架（所有成片必守）
 
-当用户要复用参考或实际剪片，先读 [production-workflow.md](references/production-workflow.md)。确认本次是 **只分析 / 给剪辑方案 / 制作成片**；已经明确的模式直接沿用。只分析不准备渲染工程、不触发渲染或生成，写稿/改稿仍按原有轻流程。
+详细规范与自检命令见 [rhythm-and-pacing.md](references/rhythm-and-pacing.md)，进入制作前必须先立住五条底线：
 
-在剪辑策略尚未明确时，以问题补齐：**希望什么节奏、自然呼吸/气口/情绪停顿保留到什么程度、哪些内容必须保留**。保守、标准、紧凑只作为可选示例，也接受自由描述；不自行默认一档。已有答案不重复问。未回答时可继续参考分析与素材探测，不能擅定删剪策略；用 `scripts/production.py questions request.json` 检查缺项。确认后把选择落入 BRIEF，按该授权执行，不为每个可逆切点重复求确认。
+1. **段落门换形态（治窗口乱跳）**：先把口播分成「大段真人讲」与「大段证据/动画」交替块；真人的形态（全屏/挂墙/换世界/圆窗/竖窗）只在段落门上换，每种形态停留 **≥ 3.0 秒**，每 30 秒换形态 **≤ 4–5 次**，完全离开真人 **≤ 3.0 秒（短片）/ ≤ 4.5 秒（长片）**，证据连出 **≤ 3 镜**必回真人。
+2. **开头与唯一高潮（治平铺直叙）**：**0.5 秒内开口**、第一帧就有主体、**开头前 4 秒只做一件事**；全片只留 **1 个最重 `hero` 镜**，重镜前必放轻镜，一段内最多 1 种大动作。
+3. **不死屏微节奏**：真人全屏连讲 4–8 秒（短片 2–4 秒）靠**景别硬切（缩放差 ≥ 0.15）**或身边挂物造落点；通用/Wallstreet B-roll 每 **2–4 秒**一个落点（P75 2.4–3.0s）；Vox 纸媒 MG 每 **4–6 秒**一次结构跃迁（上限 7.0s）、**无状态变化 ≤ 2.5 秒**；撞击类动效比字音**提前 2 帧（66ms）**、荧光笔**提前 1 帧**。
+4. **原片帧率粗剪（治顿挫卡顿）**：真人口播可逆粗剪一律传 `--fps source` 保持原片帧率（24fps 原片绝不硬转 30fps）。
+5. **先审计再渲染**：排完镜头立刻跑 `scripts/rhythm_audit.py`；出 720p 预览后必跑 `scripts/motion_check.py` 查死屏率与定住 >2s 段落。
 
-分析参考使用 Hypit 原生的 `ANALYSIS.md`（全片解释）和 `TIMELINE.md`（按实际证据的动态细节），保留来源时间、观察/讲解/推导、未知项及查看范围。新片另建 BRIEF/TREATMENT/Script；原片时间只作证据，不复制成目标词时。私人研究档案放在用户项目内，不能整包放进可公开 Skill。六种语义迁移方式见 [semantic-recipes.md](references/semantic-recipes.md)；它们是可调整的创作方案，不补造源片台词或效果。
+## 三、分析后接入制作：按视觉风格选引擎轨道
 
-制作时保留已有真人素材，不默认生成新人物。使用 [backend-contracts.md](references/backend-contracts.md) 接入本地转录导入、video-use 数据格式和可替换后端；本包不调用收费 ASR/生成、不扫描秘密、不上传私人音轨。`browser-use/video-use` 是上游项目归属；它没有专用呼吸检测器，词间空隙只是待听审候选。外部 ASR 需要另行说明上传、账户、费用并取得授权，本次实现不提供隐式调用路径。
+先读 [production-workflow.md](references/production-workflow.md)，确认模式为 **只分析 / 给剪辑方案 / 制作成片**。若有毛坯真人素材且剪辑策略未明，先补齐**节奏预期、呼吸/气口/情绪停顿保留程度、必留内容**（用 `scripts/production.py questions request.json` 检查缺项），确认后按授权执行可逆粗剪（`--fps source`），再用 `scripts/timeline_bridge.py` 无损桥接时间线进入对应视觉引擎：
 
-需要可复用的解释动效时，读 [huashu-integration.md](references/huashu-integration.md)。Huashu 是可选本地片段后端：白板说明关系、产品图卡呈现已有素材、关键词用于少量重点；普通讲述和基础字幕继续用 Hypit。先读本地准确版本的 Skill、被选语法和许可，`inspect` 只读检测；审阅后才用匹配指纹执行。用剪后 token 生成 cue，生成无声短片段，再作为 Hypit 的语义素材槽接入；它不接管原声、真人、字幕与总时间线。没有依赖或不需要动效时继续原路径，不自动安装、不默认叠满特效，不运行其人物/声音生成服务。
+| 制作轨道 | 适用场景与画面风格 | 必读文档与入口 |
+|---|---|---|
+| **轨 A｜Vox 编辑部纸媒 MG（16:9 主推）** | 深度观点/数据/文献/逻辑解说；满幅 4K 再生纸桌面、**12fps 手作 + 30fps 翻拍台混帧**、双层撕纸边、2–4 帧拍桌 Slap、油墨正片叠底、12fps 红笔抖动与荧光笔、**左下固定 Ø248 暖纸作者圆窗**（支持 4K 超采样下采样到 1080p） | [vox-mg-engine.md](references/vox-mg-engine.md) · `engines/vox/new_vox_clip.mjs` · `engines/vox/tools/check_vox.mjs` |
+| **轨 B｜Wallstreet / 小Lin说精装（16:9 & 9:16 竖屏 `vpro`）** | 财经/科技/商业拆账；**竖屏 9:16 默认用 `vpro` 20 组件 + 4 种真道具动画 + 自动抽口播强调色**；横屏 16:9 支持主持人逐帧抠像（证据挂头发后/身后换世界/圆窗竖窗）+ 35 场景；**有真人出镜和无人纯配音均原生支持**；附带 `footage.py` / `snap_news.mjs` / `matte.py` / `cut_img.py` 真素材取证工具链 | [wallstreet-track.md](references/wallstreet-track.md) · `engines/wallstreet/scripts/new_film.mjs` · `engines/wallstreet/scripts/render.mjs` |
+| **轨 C｜泛口播可编辑工程（Hypit + Huashu）** | 个人 IP 轻包装快剪、需要交付可编辑 `.svml/.svs/.svrun` 工程或局部白板/产品图卡动效 | [production-workflow.md](references/production-workflow.md) · [huashu-integration.md](references/huashu-integration.md) |
 
-需要**Vox 风格半调纸拼贴 B-roll**（把约 4–6 秒的抽象观点句/比喻生成组装动画）时，读 [vox-broll-integration.md](references/vox-broll-integration.md)。协同本机已安装的 `gbro-collage-broll`，强制遵守其三阶段审批门禁（Gate 1 隐喻确认 → Gate 2 静帧确认 → Gate 3 `gemini-omni-flash-preview` 生成无声组装视频与 QA），最终以无声 MP4 接入剪后 `scenes.json` 语义槽，不修改原声与粗剪切点。
+### 跨轨道通用增强模块（按需插拔，均不破坏原声与粗剪切点）
 
-需要**炫酷动态字幕**（替代单一静态白字，如文字锯齿裂开 `split-crack`、Vox 撕纸拍屏 `vox-paper-rip`、故障切片 `glitch-slice`、重磅砸屏 `impact-slam`、逐词弹跳 `karaoke-pop`）时，读 [kinetic-captions.md](references/kinetic-captions.md)。使用 `scripts/kinetic_captions.py` 基于剪后 `edit.json` 精确词时规划并离线确定性渲染透明叠加轨（ProRes 4444 `.mov` / VP9 `.webm`）或直接叠合到粗剪成片；常规段仍保持克制清晰，仅在钩子/反转/重点数字段精准触发炫酷特效，避免全片花字轰炸或遮脸。
+- **抽象隐喻 Vox 纸拼贴 B-roll**：遇到约 4–6 秒代码画不出来的抽象比喻句，读 [vox-broll-integration.md](references/vox-broll-integration.md) 协同本机 `gbro-collage-broll`（强制三阶段审批：Gate 1 隐喻 → Gate 2 静帧 → Gate 3 `gemini-omni-flash-preview` 生成无声组装视频），嵌入任意轨道。
+- **炫酷动态字幕**：常规段保持克制清晰，仅在钩子/反转/重点数字 3–5 处触发 `split-crack`、`vox-paper-rip`、`glitch-slice`、`impact-slam`、`karaoke-pop`，读 [kinetic-captions.md](references/kinetic-captions.md)。叠加到轨 A/B 成片时，通过 `timeline_bridge.py timeline-to-edit` 对齐词时，并在 `FB.init({subMask: [...]})` 屏蔽对应区间基础字幕防重叠。
+- **统一音频、真实短音效与混音**：读 [sound-integration.md](references/sound-integration.md)，协同本机 `Sound-Skills`（`sfx-sources` / `procedural-audio` / `audio-mixing` / `reelcue`）与 `engines/wallstreet/scripts/mix.py`（支持原声插段、`--lufs -14/-16` 两遍线性 `loudnorm`）。音效密度约 **30 个/分钟**，默认不擅自加 BGM（仅用用户自带本地曲目或明确授权的 `reelcue` 编曲）；**若片中混有 AI 视频模型生成的原生有声叙事镜头，该区段严禁后期贴片覆盖（严格遵守 `video-native-sfx-only.md`）**。
 
-需要为**真人实拍口播、代码渲染 MG 或无声 B-roll** 检索短音效、程序化生成过渡音或进行专业 FFmpeg 混音与响度达标时，读 [sound-integration.md](references/sound-integration.md)，协同本机已安装的升级版 `Sound-Skills`（`sfx-sources`、`procedural-audio`、`audio-mixing`）。人声永远为主角，所有音效时间必须绑定剪后语义事件并核查许可与尾音时长；若片中混有 AI 视频模型生成的原生有声叙事镜头，该镜头区段严禁后期贴片覆盖，严格遵守全局规则 `video-native-sfx-only.md`。
+## 四、组织交付与最终审校
 
-用 `scripts/production.py` 生成可逆删留表、原片到剪后映射及粗剪。每次删除有理由，气口、情绪停顿和必留限定优先保护；不盲删所有空隙。最终接受的口播与剪后媒体重新建立语义关系：无变速且未截断词时可严格映射已有测量，并明确是映射而非重新 ASR；改话、换录音或变速需新测量，不估填。Script 的 Selection/Moment 经 NarrativeAlignment 和 Projection 供画面、字幕、动效消费。改台词重新校验锚点，改样式保留素材，显式检查 Run 的剩余工作。原生工程用法见制作流程。
-
-完成前读 [production-review.md](references/production-review.md)，检查实际预览、字幕与动效触发/退场、中文字体与断句、音画、气口及所有替换槽。最终交付实际视频、可编辑 `.svml/.svs/.svrun` 和素材、删留理由、时间映射、运行/未运行清单；没有运行的 ASR、生成或渲染必须如实标注。完整上游版本与许可见 [third-party-sources.md](references/third-party-sources.md)。
-
-## 组织交付
-
-按用户要求的形式和深度输出，不固定每次都交付以下所有模块。
-
-### 可直接说的稿
-
-保留事实、立场、必要条件和语气，围绕一个可理解的论述顺序写成口语。用例子或具体动作解释抽象话，但不要补造经历、数据、见证或效果承诺。用户提供的原文是素材，不等于其中事实已核实。
-
-有目标时长时，标注预估并说明需试读校准；不要把自动转写的字数或某段教程参数当作所有人的标准语速。停顿、重读和换气标记只加在有用的地方，给少量自然说法，不把全文写成表演指令。
-
-### 对应的视听安排
-
-涉及排版或画面制作时，先从视觉参考指南中选最贴合的一至两种构图作为起步；复杂多阶段任务可逐段追加相关图组，用图像查看工具打开所选 图片；不能只读文件名、文字说明或凭记忆仿照。明确看见的信息层级、相对位置、主体与文字的避让关系，再迁移到当前画幅和素材。常规讲述优先稳定的人物与基础字幕，需要设问时可先看克制的 08；不要让每段都套大字或多卡。示例图的像素、比例、字体、颜色与示例文案不构成统一模板；没有匹配参考时自行设计并说明依据。只写稿或改自然说法时，不必加载图片。无法打开图片时披露视觉参考未检视，改给文字层面的建议，不声称已照图制作。
-
-需要制作方案时按内容段落对齐：口播/信息目的、画面或素材、字幕重点与布局、切点或运动、必要的声音处理。字段按需求删减。没有真实素材时间线时，用“规划时段/段落”，不要编造精确素材入点出点。
-
-每个切镜、放大、贴图、强调字或音效都说明服务什么信息；允许有些句子只保留稳定的人像画面。缺素材时给低成本替代，不能把装饰图片充当论据。软件参数、画幅和现有品牌规范明确时再细化，不套用其他平台或案例的数值。
-
-### 最后审校
-
-检查内容顺序和前后指代，数字/单位/否定词在口播、字幕、重点卡之间是否一致，朗读是否顺畅，字幕是否可读，运动全过程是否遮字遮脸，画面变化是否跟随语义，重要限定是否被删，制作成本是否超出素材与工具条件。建议保留气口或留白时交代理由；需要缩短时先删重复，再改表达，不用一味加速解决。
-
-## 使用证据的边界
-
-参考库区分教师明确建议、看见的画面和应用推导。把适用条件一起带入决策，不把案例风格、一个工具按钮或个别参数变成普适硬规定。不同视频可有不同风格，按当前目标选择，不强行统一。
-
-本库中的自动转写可支持“讲了什么”，不能独自支持“听起来怎样”。未实际听审的重音、停顿、发声、音效和混音不能声称经过听测。用户要新稿的自然说法时，可提供新的编辑建议；要复现某种具体表演时，需要对应音频证据。
-
-新作只迁移方法，不搬用教程示例人物的事实或大段原台词。引用来源时核对时间段属于教程讲解还是片头成片演示；未获得可核验证据的条目不用于推导。
-
-视觉资产分为真实内容回放构图的原创重绘，以及按教学建议新设计的原创方法示意。两类分别标明来源角色；都不是原视频截图或事实证据。来源 BV、教学/回放时间和迁移边界见 [逐例说明](references/visual-reference-cases.md)；示例人物、标题和数字不能带入用户作品。静态参考只支持可见排版关系，不能证明运动轨迹、转场连续性、实际停留或声音表现；需要复现动态或声音时另查对应片段。
-
-需要回查或重新生成视觉示例时，按需读 [visual-reference-provenance.json](references/visual-reference-provenance.json)，其中保留来源核验时间、生成提示词和资产指纹；日常写稿无需加载。
-
-若选中原创方法示意，按需读 [方法示意及教学来源](references/visual-method-diagrams.md)，不得将它当真实内容成片重绘。
-
-需要确认某条建议是否已有匹配图片时，查 [配图覆盖与缺口](references/visual-coverage.md)。未覆盖的子项要说明，不能用无关图或已覆盖的另一半代替。
+- **可直接说的稿**：保留事实、立场、必要条件与自然语感，不补造数据/经历；预估时长标明需试读校准，停顿与重读只标关键处。
+- **视听方案与证据边界**：涉及原库静态参考必须实际打开图片查看，不凭文件名臆造；静态图不证明动画与声音表现；区分真实内容重绘与原创方法示意（见 [visual-reference-cases.md](references/visual-reference-cases.md)、[visual-method-diagrams.md](references/visual-method-diagrams.md)、[visual-coverage.md](references/visual-coverage.md)）。
+- **转录与隐私边界**：不隐式调用收费 ASR 或上传私人音轨；可用用户已有转录 JSON、显式命令调用的本机离线 `faster-whisper`（`host_timeline.py`），或无人模式 `timeline_stub.mjs` / `temp_voice.py`。改台词后必须重新校验锚点与 `edit_key`。
+- **交付验收**：完成前必读 [production-review.md](references/production-review.md)，执行 `rhythm_audit.py` + `check_vox.mjs`/`render.mjs --check --sheet` + `motion_check.py` + 实际看帧与听审；交付成片、可编辑工程与素材、删留理由、时间映射、出处清单及运行/未运行项。完整上游版本与许可见 [third-party-sources.md](references/third-party-sources.md)。

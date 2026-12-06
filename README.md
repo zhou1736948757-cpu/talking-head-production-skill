@@ -16,9 +16,10 @@ python3 -m unittest discover -s tests -v
 
 | 使用深度 | 需要什么 |
 |---|---|
-| 写稿、改稿、参考分析、剪辑方案 | 能读取 Skill 的 Agent；无强制 ASR/生成服务 |
-| 本地探测、转录导入、可逆粗剪 | Python 3.10+（仅标准库）、FFmpeg、FFprobe；已有实际计时转录 |
-| Hypit 原生工程与渲染 | 上述工具、Node >=22.15、Hypit CLI 0.3.1、现有兼容 Chrome、可用且覆盖中文的独立字体文件 |
+| 写稿、改稿、参考分析、量化节奏分镜 | 能读取 Skill 的 Agent；无强制 ASR/生成服务 |
+| 本地探测、转录导入、原片帧率可逆粗剪与节奏审计 | Python 3.10+（仅标准库）、FFmpeg、FFprobe；已有实际计时转录（或显式调用本地离线 `faster-whisper`） |
+| 光流死屏自检 / Vox 纸媒 MG / Wallstreet 精装渲染 / 动态字幕 | 上述工具 + OpenCV/NumPy/Pillow、Node >=22.15、Playwright + 本地 Chrome/Edge、对应本地字体目录（通过 gitignored `local.json` 配置） |
+| Hypit 原生工程与渲染 | 上述工具、Hypit CLI 0.3.1、独立中文字体文件 |
 
 先检查已装工具。确实缺少 Hypit 时，可从官方 npm 包在当前目录隔离安装，不必全局安装：
 
@@ -101,10 +102,15 @@ python3 scripts/synthetic_demo.py /path/demo-output --font /path/chinese-font.tt
 Huashu／画术现为 **可选本地动效后端**，准确身份是 [`alchaincyf/huashu-art-motion`](https://github.com/alchaincyf/huashu-art-motion)。本包不捆绑其引擎、示范人物、素材或字体；只提供独立适配器和流程指南。已接入 `t2_keynote_ui` 图卡、`y3_whiteboard` 白板、`y5_kinetic_type` 关键词片段。其它语法及人物/语音生成不在此适配范围。详见 [Huashu 接入与使用](references/huashu-integration.md)。
 
 **本地扩展集成（2026-12）**：
-- **Vox 纸拼贴 B-roll（`gbro-collage-broll`）**：通过 [vox-broll-integration.md](references/vox-broll-integration.md) 协同本机 `gbro-collage-broll`，经三阶段审批生成 5 秒无声半调纸拼贴 B-roll，挂载至口播剪后 `scenes.json` 语义槽。
-- **音频与音效套件（Sound-Skills 完整版）**：通过 [sound-integration.md](references/sound-integration.md) 协同本机升级版 `sfx-sources`、`procedural-audio`、`audio-mixing`（仅用于真人实拍口播、代码渲染 MG 与无声 B-roll，不触碰原生有声 AI 视频镜头红线）。
-- **炫酷动态字幕引擎（Kinetic Captions）**：新增 `scripts/kinetic_captions.py` 与 `scripts/kinetic_caption_render.mjs`，基于剪后 `edit.json` 真实词时离线确定性渲染透明通道动态字幕（内置 `split-crack` 文字裂开、`vox-paper-rip` 撕纸拍屏、`glitch-slice` 故障切片、`impact-slam` 重磅砸屏、`karaoke-pop` 逐词弹跳、`clean-base` 克制基础 6 套预设），支持导出透明 ProRes 4444 `.mov` / VP9 `.webm` 或直接 FFmpeg 叠合成片，详见 [kinetic-captions.md](references/kinetic-captions.md)。
+- **华尔街 / 小Lin说量化剪辑节奏与光流自检系统**：新增 [rhythm-and-pacing.md](references/rhythm-and-pacing.md)（段落门换形态 ≥3s、30s 换形态 ≤4–5 次、离开真人 ≤3–4.5s、全片唯一 `hero`、轻中重三档呼吸、景别硬切跳差 ≥0.15、Vox 4–6s 跃迁与 ≤2.5s 状态变化），`production.py` 升级 `--fps source` 原片帧率防卡顿，新增 `scripts/rhythm_audit.py` 节奏红线审计、`scripts/motion_check.py`（自动探测视频真实 fps 的 Farneback 光流死屏检测）、`scripts/strip.py` 与 `scripts/sheet.py`。
+- **内置纯正 Vox 编辑部纸媒 MG 引擎（`engines/vox/`）**：确定性 12fps 手作 + 30fps 翻拍台混帧率核心库（`det/paper/slap/ink/cam/pip.js`，含双层撕纸边、2–4 帧拍桌 Slap、12fps 手绘抖动 Boiling Line、multiply 荧光笔、左下固定 Ø248 暖纸作者圆窗与沾纸过渡）、4K 纸纹/胶片颗粒/45° 双色半色调网点工具、`check_vox.mjs` 无浏览器红线扫描器与 `new_vox_clip.mjs` 一键脚手架，详见 [vox-mg-engine.md](references/vox-mg-engine.md)。
+- **内置 Wallstreet / 小Lin说精装口播与解说引擎（`engines/wallstreet/`）**：整合横屏 16:9（35 场景 + 主持人 7 种形态挂墙/换世界/圆窗/竖窗）、竖屏 9:16（29 `v-` 场景 + `vpro` 20 精装组件与 4 种真道具动画）、有真人与无人纯配音双模式、真素材取证与逐帧抠像工具链，以及 [timeline_bridge.py](scripts/timeline_bridge.py)（`edit.json` ↔ `script.json` + `timeline.json` 双向无损桥接）与 [doctor.py](scripts/doctor.py) 环境自检，详见 [wallstreet-track.md](references/wallstreet-track.md)。
+- **Vox 纸拼贴 B-roll（`gbro-collage-broll`）**：通过 [vox-broll-integration.md](references/vox-broll-integration.md) 协同本机 `gbro-collage-broll`，经三阶段审批生成 5 秒无声抽象隐喻纸拼贴 B-roll，挂载至口播剪后时间线。
+- **音频与音效套件（Sound-Skills 完整版 + `reelcue` + `mix.py` 两遍线性响度）**：通过 [sound-integration.md](references/sound-integration.md) 协同本机 `sfx-sources`、`procedural-audio`、`audio-mixing`、`reelcue` 与升级版 `mix.py`（仅用于真人实拍口播、代码渲染 MG 与无声 B-roll，严守原生有声 AI 视频镜头禁贴片红线）。
+- **炫酷动态字幕引擎（Kinetic Captions）**：`scripts/kinetic_captions.py` 与 `scripts/kinetic_caption_render.mjs`，基于剪后 `edit.json`（含 `timeline_bridge.py` 桥接产物）离线确定性渲染透明通道动态字幕（内置 `split-crack`、`vox-paper-rip`、`glitch-slice`、`impact-slam`、`karaoke-pop`、`clean-base` 6 套预设），支持与 `film_base.js` 的 `subMask` 协同避免双层字幕重叠，详见 [kinetic-captions.md](references/kinetic-captions.md)。
 
-本仓库原创代码和既有原创资产使用 [MIT](LICENSE)。Hypit 采用**带附加限制的 Apache 2.0 修改版**，涉及多租户托管、商业分发与标识保留等条件；不能把它当成纯 Apache 2.0 或本仓库 MIT 的一部分。上游完整 [Hypit 许可](references/licenses/Hypit-LICENSE.txt)、[video-use MIT 许可](references/licenses/video-use-LICENSE.txt)、固定版本与接口来源均保留在 [第三方来源](references/third-party-sources.md)。按需要另行审阅依赖许可，发布本 Skill 不授予其它依赖、教程原视频、字体或用户素材的权利。
+当前单元测试：`python3 -m unittest discover -s tests -v`（52 项全通过，覆盖粗剪、对齐复用、Huashu、动态字幕、原片帧率保留、节奏审计、双向时间线桥接与半色调生成）。
+
+本仓库原创代码和既有原创资产使用 [MIT](LICENSE)。Hypit 采用**带附加限制的 Apache 2.0 修改版**，涉及多租户托管、商业分发与标识保留等条件；不能把它当成纯 Apache 2.0 或本仓库 MIT 的一部分。上游完整 [Hypit 许可](references/licenses/Hypit-LICENSE.txt)、[video-use MIT 许可](references/licenses/video-use-LICENSE.txt)、[wallstreet-explainer MIT 许可](references/licenses/wallstreet-explainer-LICENSE.txt)、固定版本与接口来源均保留在 [第三方来源](references/third-party-sources.md)。按需要另行审阅依赖许可，发布本 Skill 不授予其它依赖、教程原视频、字体或用户素材的权利。
 
 本次新仓库从已交付的完整 156 文件制作版本整理而来，本地来源提交为 `69cacd8cf175bf50e68b4b8c88fc90e0aeb23d58`；既有方法与图像来自 [koubo_worktable](https://github.com/zhou1736948757-cpu/koubo_worktable) 的公开基线 `e39c33b96403a8c674a4d31d4fa73d61cbfe9692`。新仓库使用独立 Git 历史，仅发布审查后的源码、方法摘要、125 张原创参考图与许可；不携带原仓库历史、私人归档、素材、音视频、字体、运行缓存或本机私人路径。原仓库不受本次发布影响。

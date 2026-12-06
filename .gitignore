@@ -25,3 +25,5 @@ demo-output/
 .DS_Store
 motion-output/
 local-engine-review.json
+local.json
+engines/wallstreet/scripts/local.json

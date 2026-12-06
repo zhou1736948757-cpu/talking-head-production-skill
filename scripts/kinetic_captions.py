@@ -90,10 +90,20 @@ def detect_driver(package_root=None):
     if os.environ.get("KOUBO_PLAYWRIGHT_DIR"):
         roots.append(Path(os.environ["KOUBO_PLAYWRIGHT_DIR"]))
     cwd = Path.cwd()
+    skill_root = Path(__file__).resolve().parent.parent
     roots.extend([
         cwd / "node_modules",
-        Path(__file__).resolve().parent.parent / "node_modules",
+        skill_root / "node_modules",
     ])
+    for cfg in (skill_root / "engines" / "wallstreet" / "scripts" / "local.json", skill_root / "local.json"):
+        if cfg.is_file():
+            try:
+                pw = json.loads(cfg.read_text(encoding="utf-8")).get("playwright_from")
+                if pw:
+                    p = Path(pw)
+                    roots.append(p.parent if p.is_file() else p)
+            except Exception:
+                pass
     node_path = os.environ.get("NODE_PATH", "")
     for seg in node_path.split(os.pathsep):
         if seg.strip():

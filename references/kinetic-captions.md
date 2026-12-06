@@ -85,6 +85,8 @@ python scripts/kinetic_captions.py render /path/project/caption-spec.json \
   --output /path/project/final-with-captions.mp4
 ```
 
-- **渲染依赖**：Node.js + 本地 Chrome/Edge（自动探测，也可用 `--browser` 指定）+ 本机已有 `playwright-core` / `playwright` / `puppeteer-core`（可用 `--package-root` 指定）+ FFmpeg。
+- **渲染依赖**：Node.js + 本地 Chrome/Edge（自动探测，也可用 `--browser` 指定）+ 本机已有 `playwright-core` / `playwright` / `puppeteer-core`（自动读取 `engines/wallstreet/scripts/local.json` 的 `playwright_from`，也可用 `--package-root` 覆盖）+ FFmpeg。
 - **自动 QA 证据**：每次渲染均强制执行重复时间戳像素一致性检验，并拦截一切外部网络请求，在输出文件旁生成 `.qa.json`。
-- **与 Hypit 协同**：若使用 `kinetic-captions` 接管整片字幕（或重磅爆点字幕），在导出 Hypit 工程时可保留基础字幕只管常规段，或直接以粗剪 + B-roll 合片后再叠加 `kinetic-captions` 透明层，避免双层字幕重叠。
+- **与 Hypit / Vox / Wallstreet 引擎协同**：
+  - 接入 Hypit 工程时，可保留基础字幕只管常规段，或在粗剪 + B-roll 合片后叠加 `kinetic-captions` 透明层；
+  - 接入 `engines/wallstreet/` 或 `engines/vox/` 成片时，先用 `python scripts/timeline_bridge.py timeline-to-edit timeline.json --media out/visual_1080.mp4 --output edit-for-captions.json` 导出精确词时，并在 `FB.init({..., subMask: [[t0, t1], ...]})`（或 `sub: false`）中屏蔽对应爆点区间的内置静态字幕，彻底杜绝双层字幕重叠。

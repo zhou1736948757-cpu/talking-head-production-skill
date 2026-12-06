@@ -1,0 +1,46 @@
+@font-face{font-family:"Noto Serif SC";src:url(fonts/NotoSerifSC-VF.ttf) format("truetype");font-weight:200 900}
+@font-face{font-family:"Source Serif 4";src:url(fonts/SourceSerif4-VF.ttf) format("truetype");font-weight:200 900}
+@font-face{font-family:MiSans;src:url(fonts/MiSans-Regular.ttf) format("truetype");font-weight:400}
+@font-face{font-family:MiSans;src:url(fonts/MiSans-Medium.ttf) format("truetype");font-weight:500}
+@font-face{font-family:MiSans;src:url(fonts/MiSans-Semibold.ttf) format("truetype");font-weight:600}
+@font-face{font-family:MiSans;src:url(fonts/MiSans-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:"Cascadia Mono";src:url(fonts/CascadiaMono.ttf) format("truetype");font-weight:400}
+:root{
+  --paper:#EFE8DA;--paper-hi:#F6F1E7;--paper-lo:#E3D9C6;--ledger:#ECE6D6;--note:#F1EADB;--fiber:#FBF8F1;
+  --ink:#1F1D1A;--graphite:#5A554D;--pencil:#8A8377;--hl:#F9E547;--hl-card:#F4D81C;--red:#D2462F;--red-pen:#C23A2B;
+  --slate:#5E7A86;--slate-lt:#A9BCC2;--dark:#1C1B19;--green:#1F3A31;--shadow-rgb:58,42,24
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper)}
+body{display:flex;align-items:center;justify-content:center;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}
+#stage{width:1920px;height:1080px;flex:none;position:relative;overflow:hidden;background:var(--paper);isolation:isolate;transform-origin:center}
+.screen,.camera,.world{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.world{transform-origin:0 0}
+.desk,.yellow,.dark-sheet,.green-sheet{position:absolute;left:-160px;top:-90px;width:2240px;height:1260px}
+.desk{background:var(--paper) url(assets/paper/desk_4k.jpg) center/100% 100% no-repeat}
+.yellow{transform-origin:50% 50%;background:var(--hl-card) url(assets/paper/yellow_relief.jpg) center/100% 100% no-repeat;background-blend-mode:multiply}
+.dark-sheet{background:var(--dark)}
+.green-sheet{background:var(--green)}
+.printed,.world-ink,.screen-ink{mix-blend-mode:multiply}
+.ink{fill:var(--ink)}.graphite{fill:var(--graphite)}.pencil-fill{fill:var(--pencil)}.red{fill:var(--red)}.red-pen{fill:var(--red-pen)}.red-pen-stroke{fill:none;stroke:var(--red-pen);stroke-linecap:round;stroke-linejoin:round}.paper-fill{fill:var(--paper)}
+.pencil{stroke:var(--pencil);stroke-width:1;fill:none}
+.copy{font-family:MiSans,sans-serif;font-weight:500;letter-spacing:.024em}
+.headline{font-family:"Noto Serif SC",serif;font-weight:900;letter-spacing:-.025em}
+.number{font-family:"Source Serif 4",serif;font-weight:900;font-optical-sizing:none;font-variation-settings:"opsz" 60,"wght" 900;letter-spacing:-.028em}
+.source{font-family:MiSans,sans-serif;font-weight:400}
+.mono{font-family:"Cascadia Mono",monospace;font-weight:400}
+.tag{position:absolute;transform-origin:center}
+.tag-paper{position:absolute;inset:0;background:var(--paper-hi) center/cover}
+.tag-print{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink);font:600 24px/1 MiSans,sans-serif;white-space:nowrap}
+.pip{position:absolute;left:72px;top:748px;width:268px;height:268px}
+.pip svg{display:block;width:100%;height:100%}
+.pip-rule{stroke:var(--ink);stroke-opacity:.30;stroke-width:1px;fill:none}
+.lamp{pointer-events:none;background:radial-gradient(ellipse 120% 100% at 28% 18%,rgba(255,250,240,0) 45%,rgba(90,70,40,.10) 100%);mix-blend-mode:multiply}
+.grain{pointer-events:none;mix-blend-mode:overlay;opacity:.055;background-repeat:repeat;background-size:1024px 1024px}
+.guides{pointer-events:none}
+.grid-lines{stroke:var(--pencil);opacity:.25;stroke-width:1;shape-rendering:crispEdges}
+.ko{stroke:var(--red);stroke-width:1;stroke-dasharray:7 6;fill:none}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* Vox 母版默认不烧录字幕（导出 SRT 作平台 CC）；需烧录时在 film.js 加 body.mag-sub */
+.sub{display:none !important}
+body.mag-sub .sub{display:block !important;position:absolute;left:388px;width:1436px;top:978px;text-align:center;font:500 38px/1.2 MiSans,sans-serif;color:var(--ink);letter-spacing:.02em;mix-blend-mode:multiply}

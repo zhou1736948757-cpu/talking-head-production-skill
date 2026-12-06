@@ -42,13 +42,47 @@ def run(argv):
     return subprocess.run([str(x) for x in argv], check=True, capture_output=True, text=True).stdout
 
 
+def parse_fps(value):
+    """Parse ffprobe fractional frame rate string or number to clean int/float."""
+    if isinstance(value, (int, float)):
+        rate = float(value)
+    else:
+        text = str(value or "").strip()
+        if not text or text in ("0/0", "N/A"):
+            return None
+        if "/" in text:
+            num, den = text.split("/", 1)
+            den_f = float(den)
+            if den_f == 0:
+                return None
+            rate = float(num) / den_f
+        else:
+            rate = float(text)
+    if not math.isfinite(rate) or rate <= 0:
+        return None
+    rounded = round(rate, 3)
+    return int(rounded) if abs(rounded - round(rounded)) < 1e-3 else rounded
+
+
+def resolve_fps(fps, info):
+    """Resolve explicit numeric fps or 'source' (matching source video cadence)."""
+    if isinstance(fps, str) and fps.strip().lower() == "source":
+        detected = info.get("fps") or info.get("source_fps")
+        return detected if detected else 30
+    rate = parse_fps(fps)
+    if rate is None or rate <= 0:
+        raise ValueError("fps 必须是正数或 'source'")
+    return rate
+
+
 def probe(path):
     p = json.loads(run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path]))
     v = next((s for s in p["streams"] if s["codec_type"] == "video"), None)
     if v is None:
         raise ValueError("输入必须含视频；音频替换需先提供同画幅视频或扩展后端")
+    source_fps = parse_fps(v.get("avg_frame_rate")) or parse_fps(v.get("r_frame_rate")) or 30
     return {"duration": float(p["format"]["duration"]), "width": v["width"], "height": v["height"],
-            "has_audio": any(s["codec_type"] == "audio" for s in p["streams"])}
+            "fps": source_fps, "has_audio": any(s["codec_type"] == "audio" for s in p["streams"])}
 
 
 def normalize(text):
@@ -124,6 +158,7 @@ def make_edit(media, transcript, request, fps=30):
     if not isinstance(request["must_keep"], list):
         raise ValueError("must_keep 必须是列表（明确无保留项时填 []）")
     info = probe(media)
+    fps = resolve_fps(fps, info)
     if request.get("audio_track", 0) != transcript.get("audio_track", 0):
         raise ValueError("剪辑音轨与转录音轨不一致")
     validate_transcript(transcript, media, info["duration"])
@@ -433,7 +468,7 @@ def main():
     q = sub.add_parser("questions"); q.add_argument("request")
     a = sub.add_parser("analyze"); a.add_argument("media"); a.add_argument("--transcript"); a.add_argument("--output", required=True)
     a.add_argument("--track", type=int, default=0); a.add_argument("--language", default="zh")
-    e = sub.add_parser("plan"); e.add_argument("media"); e.add_argument("transcript"); e.add_argument("request"); e.add_argument("--output", required=True); e.add_argument("--fps", type=int, default=30)
+    e = sub.add_parser("plan"); e.add_argument("media"); e.add_argument("transcript"); e.add_argument("request"); e.add_argument("--output", required=True); e.add_argument("--fps", default="30", help="输出帧率：正数（如 24/30）或 'source' 保持真人口播原片帧率")
     r = sub.add_parser("roughcut"); r.add_argument("edit"); r.add_argument("--output", required=True)
     x = sub.add_parser("export"); x.add_argument("edit"); x.add_argument("roughcut"); x.add_argument("--output", required=True); x.add_argument("--font", required=True)
     x.add_argument("--scenes"); x.add_argument("--style"); x.add_argument("--final-transcript")
@@ -452,8 +487,10 @@ def main():
             (dest / "ANALYSIS.md").write_text("# 参考分析\n\n素材已探测；语义、全片结构与画面观察需按实际证据补充。ASR 未执行。\n", encoding="utf-8")
             (dest / "TIMELINE.md").write_text("# 参考时间线\n\n原时间只作来源证据。词间空隙是候选，不证明气声或应删除。未听审。\n", encoding="utf-8")
         elif args.command == "plan":
-            if args.fps <= 0: raise ValueError("fps 必须大于零")
-            write(args.output, make_edit(args.media, read(args.transcript), read(args.request), args.fps))
+            fps_arg = args.fps if str(args.fps).strip().lower() == "source" else parse_fps(args.fps)
+            if fps_arg != "source" and (fps_arg is None or fps_arg <= 0):
+                raise ValueError("fps 必须是正数或 'source'")
+            write(args.output, make_edit(args.media, read(args.transcript), read(args.request), fps_arg))
         elif args.command == "roughcut":
             print(roughcut(read(args.edit), args.output))
         elif args.command == "export":

@@ -43,3 +43,13 @@
 ## 本地透明动态字幕渲染器（Kinetic Captions）
 
 - 原创扩展脚本：`scripts/kinetic_captions.py` 与 `scripts/kinetic_caption_render.mjs`，采用本仓库根目录 MIT 许可；运行时仅依赖本机已安装的 Node.js、Playwright / Puppeteer（自动探测本地 Chrome / Edge）与 FFmpeg，无外部网络请求与收费 API。
+
+## Wallstreet / 小Lin说精装口播与解说引擎（`engines/wallstreet/`）
+
+- 来源：本地 `wallstreet-explainer`（MIT 许可，原文随附在 `licenses/wallstreet-explainer-LICENSE.txt`）。
+- 整合内容：横屏 16:9 35 场景 + `host.js`（主持人 7 种形态）、竖屏 9:16 29 `v-` 场景 + `vpro`（20 精装组件与 4 种道具动画）、Playwright 逐帧渲染器 `render.mjs`、真素材取证与逐帧抠像脚本（`footage.py` / `snap_news.mjs` / `matte*.py` / `cut_img.py` / `pick_accent.py`）、`motion_check.py` / `strip.py` / `sheet.py` 及 12 份方法论文档（`references/wallstreet/`）。
+- 字体文件与 `node_modules`（Playwright）不随仓库分发，通过 `.gitignore` 忽略的 `engines/wallstreet/scripts/local.json` 引用本机已安装的字体与包路径。
+
+## Vox 编辑部纸媒 MG 引擎（`engines/vox/`）
+
+- 基于本地验证通过的 `vox-demo` 与 `vox_mg_master_spec` 抽象为通用确定性纸媒 MG 模块（`det.js` / `paper.js` / `slap.js` / `ink.js` / `cam.js` / `pip.js` + `paper_prep.py` / `grain.py` / `halftone.py` / `pen_capture.html` / `check_vox.mjs` + `new_vox_clip.mjs`），采用本仓库根目录 MIT 许可；共用 `film_base.js` + `render.mjs` 渲染底座，字体（Noto Serif SC / Source Serif 4 / MiSans / Cascadia Mono）遵循各自 OFL / 厂商许可并通过 `local.json` 引用。

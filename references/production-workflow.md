@@ -58,14 +58,17 @@ Python 3.10+ 标准库、FFmpeg/FFprobe。Hypit 制作使用已核验的 CLI 0.3
 ```bash
 python3 scripts/production.py questions /path/project/request.json
 python3 scripts/production.py analyze /path/source.mp4 --transcript /path/existing-scribe.json --output /path/project/references/ref-1
-python3 scripts/production.py plan /path/source.mp4 /path/project/references/ref-1/transcript.json /path/project/request.json --output /path/project/edit.json
+python3 scripts/production.py plan /path/source.mp4 /path/project/references/ref-1/transcript.json /path/project/request.json --fps source --output /path/project/edit.json
 python3 scripts/production.py roughcut /path/project/edit.json --output /path/project/roughcut.mp4
+python3 scripts/rhythm_audit.py --edit /path/project/edit.json --scenes /path/project/scenes.json
 python3 scripts/production.py export /path/project/edit.json /path/project/roughcut.mp4 --font /path/chinese-font.ttf --scenes /path/project/scenes.json --output /path/project/hypit-project
 ```
 
+> **接入 Vox 纸媒 MG 或 Wallstreet/小Lin说精装引擎（无需 Hypit CLI）**：粗剪完成后，直接用 `scripts/timeline_bridge.py edit-to-timeline edit.json --roughcut roughcut.mp4 --out-dir <片子目录> --extract-host` 把剪后词时无损桥接为 `script.json` + `timeline.json`（保留原片帧率与 `edit_key` 溯源），再按 [vox-mg-engine.md](vox-mg-engine.md) 或 [wallstreet-track.md](wallstreet-track.md) 执行节奏审计、渲染与光流自检。
+
 缺转录可以只 `analyze` 不带 `--transcript`，先完成画面证据和工具探测；其后无词时则不能假装完成语义生产。导入现有 Scribe `words`（word/text/start/end/speaker_id）或本包 `tokens`。真实转录须由用户提供或另行授权的本地转写获得；本包绝不调用上游 transcribe.py。
 
-`roughcut` 按片段提取 FFV1/PCM 中间片段，再拼接并编码；picture/audio 共用区间，不用 keyframe `-c copy` 假装精确切词。原片不改动，删留表可改后重跑。拒绝截断词、删保护区间、重叠删除、无理由/未听审删除。VFR 输入先落到指定 CFR（默认 30fps 是工程时钟，不是剪辑档）；量化后再次检查词边界。
+`roughcut` 按片段提取 FFV1/PCM 中间片段，再拼接并编码；picture/audio 共用区间，不用 keyframe `-c copy` 假装精确切词。原片不改动，删留表可改后重跑。拒绝截断词、删保护区间、重叠删除、无理由/未听审删除。真人口播推荐传 `--fps source` 保持原片帧率（24fps 原片严禁强转 30fps 造成每 5 帧重复卡顿）；VFR 输入自动落到对应标称 CFR 并重新检查词边界。
 
 scenes.json 把语义区间绑定可替换素材与标题：
 

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vox 红笔亲笔采集工具</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:#EFE8DA;color:#1F1D1A;font:16px system-ui}header{padding:1rem;display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;border-bottom:1px solid #8A8377}main{display:grid;place-items:center;min-height:0;overflow:hidden}button,select,input{font:inherit;color:inherit;background:#F6F1E7;border:1px solid #8A8377;padding:.4rem .6rem;border-radius:0}canvas{display:block;background:#F6F1E7;outline:1px solid #8A8377;touch-action:none;cursor:crosshair}
+</style>
+</head>
+<body>
+<header>
+  <strong>Vox 亲笔批注采集</strong>
+  <label>预设画幅 <select id="sketch">
+    <option value="circle_flat">扁圆圈 (313×96)</option>
+    <option value="circle_big">大圆圈 (360×240)</option>
+    <option value="arrow">手绘箭头 (280×120)</option>
+    <option value="underline">下划线 (360×60)</option>
+    <option value="word">批注短词 (240×110)</option>
+    <option value="dimension">竖向尺寸线 (60×620)</option>
+  </select></label>
+  <label>文件名 <input id="filename" value="circle_flat" size="14"></label>
+  <button id="clear">清空</button>
+  <button id="download" disabled>导出 JSON</button>
+  <span>画完后把 JSON 放进项目 <code>assets/pen/</code> 供 <code>VOX.replay</code> 12fps 回放。</span>
+</header>
+<main id="paper"><canvas id="canvas" aria-label="用手写笔或鼠标描画"></canvas></main>
+<script src="pen_capture.js"></script>
+</body>
+</html>

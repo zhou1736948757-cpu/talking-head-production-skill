@@ -17,8 +17,11 @@
 | `sfx-sources` | 从 Pixabay / Freesound / Mixkit / Kenney 检索并下载免费真实音效 | 翻纸/撕纸（配 `vox-paper-rip` / 纸拼贴）、轻扫 whoosh（转场）、玻璃/裂纹 impact（配 `split-crack` 裂开字幕）、克制 UI 点击（配数据/图卡） | `<skills_root>/sfx-sources/scripts/sfx.py` |
 | `procedural-audio` | 用 Python（及可选 Surge XT / sfizz / SFZ 音源）离线程序化生成音乐与音效 | 精确对齐节奏的 riser / sub-drop / stinger / 极简铺底氛围（首次使用按其 `references/setup.md` 配好 venv 依赖） | `<skills_root>/procedural-audio/scripts/audio_kit.py` |
 | `audio-mixing` | 用 FFmpeg / ffprobe 做均衡、压缩、闪避、多轨求和与响度规范化 | 人声主轨清理、BGM 自动闪避（sidechain ducking）、点位 SFX 精确对齐、两遍 `loudnorm` 达标交付 | 纯 FFmpeg/ffprobe 流程（零额外包依赖） |
+| `reelcue`（已与 Hypit 协同） | 参考片风格原创配乐、节拍锁相编曲、SampleRadar/Freesound CC0 素材抓取与 `-14 LUFS` 混音 | 需要强音乐性配乐/参考片风格复刻的口播开场、专题片、MG/宣传片；直接读取剪后 `edit.json` 与干净人声轨 | `~/.agents/skills/reelcue/scripts/hypit_bridge.py` + `cue.py` |
 
-> 路径提示：在 Antigravity 中 `<skills_root>` 通常为 `~/.gemini/config/skills`；在 Claude Code 中通常为 `~/.claude/skills`（Windows 下 `~` 对应 `%USERPROFILE%`）。
+> 原生听审原则：在具备原生音频/视频理解能力的多模态环境（可直接用 `read_file` 听 `.wav`/`.mp3`/`.mp4`）中，模型应**亲自听审**候选音效、编曲小样与混音成片以判断音色质感、材质贴合度与人声清晰度；上述脚本与响度仪表（`ebur128`、`chroma_compatibility_score`、`librosa.yin` 等）作为数学化辅助校验与防错护栏，不再把所有已听成片一律机械标为“盲混待听审”。
+
+> 路径提示：四个本地音频 Skill（`sfx-sources`、`procedural-audio`、`audio-mixing`、`reelcue`）均已统一联接至 `~/.agents/skills/`（同时在 `~/.gemini/config/skills/` 与 `~/.claude/skills/` 可见），并由统一桥接脚本 `~/.agents/skills/reelcue/scripts/hypit_bridge.py` 串联：`prepare --clean-voice`（人声清理+精确对白区间）、`probe-sfx`（测峰值偏移与尾音）、`render-fx`（合并外部短音效 + `procedural-audio` 扫频/低频下坠，并支持 `forbidden_windows` 拦截 AI 原生镜头）、`mix-ffmpeg`（轻量口播 `-16 LUFS` 两遍线性 `loudnorm` 总混）及 `export-ducked`（回流 Hypit Studio）。
 
 ## 口播音效设计纪律（宁缺毋滥）
 
@@ -62,6 +65,7 @@ python "$S" get ./project/sfx fs:<id1> px:<id2>
    - 若用户明确提供或要求了背景音乐，使用 `sidechaincompress` 让人声自动压低配乐，并留约 6 dB 总线余量；
    - 使用 `amix=inputs=N:normalize=0:duration=first` 显式电平求和（避免 `normalize=1` 导致音量随轨数跳变）。
 4. **最终响度规范化与复测**：
-   - 交付标准默认 **-16 LUFS-I、True Peak ≤ -1 dBTP、48 kHz**（短视频平台通用高安全标准；若用户有特定平台指标则按指标）；
+   - 交付标准默认 **-16 LUFS-I、True Peak ≤ -1 dBTP、48 kHz**（短视频通用高安全标准；横屏长片/B站财经解说可用 **-14 LUFS**，内置 `engines/wallstreet/scripts/mix.py <dir> --lufs -14|-16 --two-pass --check` 已原生支持原声插段 `inserts` 与两遍线性 `loudnorm`）；
+   - 音效密度纪律：整片短音效约 **30 个/分钟**，只点在形态切换、拍桌撞击（提前 2 帧）、荧光笔起笔（提前 1 帧）、大数落定处；默认不擅自加背景音乐（仅使用用户自带本地曲目或明确授权的 `reelcue` 编曲）；
    - 执行 **两遍 `loudnorm`**（第一遍测 `measured_I / LRA / TP / thresh / offset`，第二遍回填参数并使用线性模式）；
-   - 导出后再次运行 `ffprobe` + `ebur128=peak=true` 核验真实响度、峰值与时长，并**诚实披露未人工听审的局限**（仪表不能代替人耳确认齿音、气口自然度与主观听感）。
+   - 导出后再次运行 `ffprobe` + `ebur128=peak=true` 核验真实响度、峰值与时长，并在具备原生音频理解能力时亲自听审确认齿音、气口自然度与主观听感。
