@@ -35,10 +35,12 @@ description: 中文口播与深度解说全链路制作：写稿/改稿、分析
 | **轨 A｜Vox 编辑部纸媒 MG（16:9 主推）** | 深度观点/数据/文献/逻辑解说；满幅 4K 再生纸桌面、**12fps 手作 + 30fps 翻拍台混帧**、双层撕纸边、2–4 帧拍桌 Slap、油墨正片叠底、12fps 红笔抖动与荧光笔、**左下固定 Ø248 暖纸作者圆窗**（支持 4K 超采样下采样到 1080p） | [vox-mg-engine.md](references/vox-mg-engine.md) · `engines/vox/new_vox_clip.mjs` · `engines/vox/tools/check_vox.mjs` |
 | **轨 B｜Wallstreet / 小Lin说精装（16:9 & 9:16 竖屏 `vpro`）** | 财经/科技/商业拆账；**竖屏 9:16 默认用 `vpro` 20 组件 + 4 种真道具动画 + 自动抽口播强调色**；横屏 16:9 支持主持人逐帧抠像（证据挂头发后/身后换世界/圆窗竖窗）+ 35 场景；**有真人出镜和无人纯配音均原生支持**；附带 `footage.py` / `snap_news.mjs` / `matte.py` / `cut_img.py` 真素材取证工具链 | [wallstreet-track.md](references/wallstreet-track.md) · `engines/wallstreet/scripts/new_film.mjs` · `engines/wallstreet/scripts/render.mjs` |
 | **轨 C｜泛口播可编辑工程（Hypit + Huashu）** | 个人 IP 轻包装快剪、需要交付可编辑 `.svml/.svs/.svrun` 工程或局部白板/产品图卡动效 | [production-workflow.md](references/production-workflow.md) · [huashu-integration.md](references/huashu-integration.md) |
+| **轨 D｜胡泊式深度科技/商业拆解（16:9 双挡位）** | 4–9 分钟横屏科技/AI/财报拆账或深度认知科普；**挡位 A 热点商战快切（2.5–3.6s/切） / 挡位 B 亮白学术科普慢切（5–6s/切）**、8 大可复用母组件（画内双卡/荧光文档/聊天剧场/三卡目录/小人矩阵/人群分层/辐射图/结尾 Callback）+ ReelCue 分段配乐与 Sound-Skills 音效 | [hubo-tech-explainer.md](references/hubo-tech-explainer.md) · [sound-integration.md](references/sound-integration.md) |
 
 ### 跨轨道通用增强模块（按需插拔，均不破坏原声与粗剪切点）
 
 - **抽象隐喻 Vox 纸拼贴 B-roll**：遇到约 4–6 秒代码画不出来的抽象比喻句，读 [vox-broll-integration.md](references/vox-broll-integration.md) 协同本机 `gbro-collage-broll`（强制三阶段审批：Gate 1 隐喻 → Gate 2 静帧 → Gate 3 `gemini-omni-flash-preview` 生成无声组装视频），嵌入任意轨道。
+- **真实实拍/新闻档案/人物原声 B-roll**：需要已有真实世界影像、人物访谈原声、影视台词或情绪实拍 B-roll（带授权核验、宿主 Agent 抽帧复核与本地裁剪导出）时，调用本机 `video-material-finder`（`~/.agents/skills/video-material-finder/SKILL.md`），导出裁剪后的本地 MP4 接入任意轨道素材槽。
 - **炫酷动态字幕**：常规段保持克制清晰，仅在钩子/反转/重点数字 3–5 处触发 `split-crack`、`vox-paper-rip`、`glitch-slice`、`impact-slam`、`karaoke-pop`，读 [kinetic-captions.md](references/kinetic-captions.md)。叠加到轨 A/B 成片时，通过 `timeline_bridge.py timeline-to-edit` 对齐词时，并在 `FB.init({subMask: [...]})` 屏蔽对应区间基础字幕防重叠。
 - **统一音频、真实短音效与混音**：读 [sound-integration.md](references/sound-integration.md)，协同本机 `Sound-Skills`（`sfx-sources` / `procedural-audio` / `audio-mixing` / `reelcue`）与 `engines/wallstreet/scripts/mix.py`（支持原声插段、`--lufs -14/-16` 两遍线性 `loudnorm`）。音效密度约 **30 个/分钟**，默认不擅自加 BGM（仅用用户自带本地曲目或明确授权的 `reelcue` 编曲）；**若片中混有 AI 视频模型生成的原生有声叙事镜头，该区段严禁后期贴片覆盖（严格遵守 `video-native-sfx-only.md`）**。
 
